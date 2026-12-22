@@ -159,23 +159,25 @@ class FirstLineSupportTests(TestCase):
 
 
 class MealPlanPreviewTests(TestCase):
-    def test_all_six_prices(self):
+    def test_weekly_price_and_free_shipping(self):
         client=TestClient(app)
-        for days,discount in ((7,5),(30,20)):
-            for count in (1,2,3):
-                result=client.post("/item/meal-plan/preview",json={"days":days,"meals_per_day":count})
-                self.assertEqual(result.status_code,200)
-                plan=result.json()
-                self.assertEqual(plan["meal_count"],days*count)
-                self.assertEqual(plan["total_price_krw"],days*count*10000*(100-discount)//100)
-                self.assertEqual([b["kits"] for b in plan["delivery_batches"]],[7*count] if days==7 else [7*count]*4+[2*count])
-    def test_90_meals_and_preview(self):
-        client=TestClient(app);p=client.post("/item/meal-plan/preview",json={"days":30,"meals_per_day":3}).json()
-        ids=p["menu_ids"];ids[87]="rice-ball"
-        data={"days":30,"meals_per_day":3,"menu_ids":ids,"confirmed":True}
+        for count in (1,2,3):
+            result=client.post("/item/meal-plan/preview",json={"days":7,"meals_per_day":count})
+            self.assertEqual(result.status_code,200)
+            plan=result.json()
+            self.assertEqual(plan["meal_count"],7*count)
+            self.assertEqual(plan["subtotal_price_krw"],70000)
+            self.assertEqual(plan["discount_percent"],10)
+            self.assertEqual(plan["total_price_krw"],63000)
+            self.assertEqual(plan["shipping_fee_krw"],0)
+        self.assertEqual(client.post("/item/meal-plan/preview",json={"days":30}).status_code,422)
+    def test_weekly_preview(self):
+        client=TestClient(app);p=client.post("/item/meal-plan/preview",json={"days":7,"meals_per_day":3}).json()
+        ids=p["menu_ids"];ids[0]="rice-ball"
+        data={"days":7,"meals_per_day":3,"menu_ids":ids,"confirmed":True}
         result=client.post("/item/meal-plan/request-preview",json=data)
         self.assertEqual(result.status_code,200);receipt=result.json()
-        self.assertEqual(receipt["total_price_krw"],720000);self.assertEqual(receipt["menu_ids"][87],"rice-ball");self.assertFalse(receipt["recorded"])
+        self.assertEqual(receipt["total_price_krw"],63000);self.assertEqual(receipt["menu_ids"][0],"rice-ball");self.assertFalse(receipt["recorded"])
         self.assertEqual(client.post("/item/meal-plan/request-preview",json={**data,"confirmed":False}).status_code,400)
     def test_invalid(self):
         client=TestClient(app)
@@ -186,4 +188,4 @@ class MealPlanPreviewTests(TestCase):
         for lang in ("ko","en"):
             self.assertEqual(len(client.get("/item/meal-plan/catalog",params={"lang":lang}).json()["menus"]),21)
             for url in ("/","/admin","/my-page","/docs"):self.assertEqual(client.get(url,params={"lang":lang}).status_code,200)
-            self.assertIn("720,000",client.post("/item/meal-plan/support",json={"product_id":"bibimbap","question":"price","lang":lang}).json()["answer"])
+            self.assertIn("63,000",client.post("/item/meal-plan/support",json={"product_id":"bibimbap","question":"price","lang":lang}).json()["answer"])

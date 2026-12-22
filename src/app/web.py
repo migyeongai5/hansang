@@ -1,13 +1,25 @@
 from html import escape
 import json
+import hashlib
+import hmac
+import re
+import secrets
+import sqlite3
+import time
+from contextlib import contextmanager
+from threading import Lock
 from pathlib import Path
 from string import Template
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.app.store_locale import COPY, ENGLISH_MEALS
+from src.app.item_app import build_meal_plan
+from src.model.ItemModel import MealPlanModel
+from pydantic import ValidationError
+from fastapi import HTTPException
 
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
 LAYOUT = Template((WEB_ROOT / "layout.html").read_text(encoding="utf-8"))
@@ -17,14 +29,14 @@ ACCOUNT = Template((WEB_ROOT / "account.html").read_text(encoding="utf-8"))
 ACCOUNT_COPY = {
     "ko": {
         "notice": "계정 화면 미리보기입니다. 실제 계정 정보 입력은 필요하지 않습니다.",
-        "email": "이메일", "password": "비밀번호",
+        "email": "아이디", "password": "비밀번호",
         "consent": "약관과 개인정보 안내를 확인했습니다. (동의 화면 예시)",
         "pending": "계정 서비스 연결 후 이용할 수 있습니다.",
         "profile": "계정 연결 후 회원 정보와 주문 내역을 확인할 수 있습니다.",
     },
     "en": {
         "notice": "This is an account preview. You do not need to enter real credentials.",
-        "email": "Email", "password": "Password",
+        "email": "Username", "password": "Password",
         "consent": "I have reviewed the terms and privacy notice. (Consent preview)",
         "pending": "This feature will be available once accounts are connected.",
         "profile": "Account details and order history will appear here once accounts are connected.",
@@ -53,6 +65,16 @@ NAVIGATION = (
 
 router = APIRouter(include_in_schema=False)
 assets = StaticFiles(directory=WEB_ROOT / "assets")
+
+def fresh_store_response(html: str) -> HTMLResponse:
+    """Serve current frontend assets without stale browser-cached revisions."""
+    for name in ("store.css", "store.js", "account.js"):
+        url = "/web-assets/" + name
+        revision = (WEB_ROOT / "assets" / name).stat().st_mtime_ns
+        html = html.replace(url + '?v=2"', f'{url}?v={revision}"')
+        html = html.replace(url + '"', f'{url}?v={revision}"')
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
 
 
 def render_page(path: str, title: str, page: str) -> HTMLResponse:
@@ -110,7 +132,7 @@ def storefront(lang: str = "ko"):
         for language, strings in COPY.items()
     }
     store_copy = {**copy, **helper_translations[locale]}
-    return HTMLResponse(STORE.substitute(
+    return fresh_store_response(Template((WEB_ROOT / "store.html").read_text(encoding="utf-8")).substitute(
         {key: escape(value) for key, value in store_copy.items()},
         helper_translations=escape(json.dumps(helper_translations, ensure_ascii=False)),
         ko_current=current if locale == "ko" else "",
@@ -127,56 +149,348 @@ def home():
     return render_page("/workspace", "홈", "home.html")
 
 
+# Isolated local member database; never uses the existing Supabase service.
+MEMBER_DB = WEB_ROOT.parents[1] / "hansang-members.sqlite3"
+ADMIN_PAGE_ENABLED = False
+SESSION_COOKIE = "hansang_session"
+SESSION_SECONDS = 7 * 24 * 60 * 60
+PASSWORD_ROUNDS = 600_000
+_login_attempts = {}
+_attempt_lock = Lock()
+
+
+@contextmanager
+def member_db():
+    conn = sqlite3.connect(MEMBER_DB, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
+
+def init_member_db():
+    with member_db() as db:
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS members (
+                id INTEGER PRIMARY KEY,
+                username TEXT NOT NULL UNIQUE,
+                password_salt TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                full_name TEXT NOT NULL,
+                address TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('member','admin')),
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY,
+                member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+                expires_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+            CREATE TABLE IF NOT EXISTS member_carts (
+                member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+                plan_json TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+        """)
+
+
+init_member_db()
+
+
+def password_digest(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), PASSWORD_ROUNDS).hex()
+
+
+def token_digest(token):
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def current_member(request):
+    token = request.cookies.get(SESSION_COOKIE, "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
+        return None
+    with member_db() as db:
+        return db.execute(
+            "SELECT m.id,m.username,m.full_name,m.address,m.phone,m.role "
+            "FROM members m JOIN sessions s ON m.id=s.member_id "
+            "WHERE s.token_hash=? AND s.expires_at>?",
+            (token_digest(token), int(time.time()))
+        ).fetchone()
+
+
+def account_error(status, message, message_en):
+    return JSONResponse({"ok": False, "message": message, "message_en": message_en},
+                        status_code=status, headers={"Cache-Control": "no-store"})
+
+
+def valid_origin(request):
+    origin = request.headers.get("origin")
+    expected = f"{request.url.scheme}://{request.url.netloc}"
+    return (not origin or origin == expected) and request.headers.get("sec-fetch-site", "") not in ("cross-site", "same-site")
+
+
+async def account_payload(request):
+    if not valid_origin(request) or request.headers.get("content-type", "").split(";")[0] != "application/json":
+        return None
+    if len(await request.body()) > 8192:
+        return None
+    try:
+        data = await request.json()
+    except (ValueError, UnicodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def text_field(data, key, trim=True):
+    value = data.get(key)
+    return (value.strip() if trim else value) if isinstance(value, str) else ""
+
+
+def valid_username(value):
+    return 3 <= len(value) <= 32 and all(c.isalnum() or c in "_-" for c in value)
+
+
+def throttled(request, username):
+    # Local preview: cap attempts per account and per client in a rolling ten-minute window.
+    now = time.monotonic()
+    source = request.client.host if request.client else "local"
+    keys = (("client", source), ("user", username),)
+    with _attempt_lock:
+        for key in list(_login_attempts):
+            _login_attempts[key] = [t for t in _login_attempts[key] if now - t < 600]
+            if not _login_attempts[key]:
+                del _login_attempts[key]
+        if len(_login_attempts.get(keys[0], [])) >= 40 or len(_login_attempts.get(keys[1], [])) >= 8:
+            return True
+        for key in keys:
+            _login_attempts.setdefault(key, []).append(now)
+    return False
+
+
+@router.post("/account/signup")
+async def signup_member(request: Request):
+    data = await account_payload(request)
+    if data is None:
+        return account_error(400, "잘못된 요청입니다.", "Invalid request.")
+    username = text_field(data, "username").casefold()
+    password = text_field(data, "password", False)
+    name = text_field(data, "full_name")
+    address = text_field(data, "address")
+    phone = text_field(data, "phone")
+    if (not valid_username(username) or not 10 <= len(password) <= 128 or
+            not 1 <= len(name) <= 80 or not 3 <= len(address) <= 240 or
+            not 7 <= len(re.sub(r"[^0-9]", "", phone)) <= 15 or
+            not re.fullmatch(r"[0-9+() -]{7,25}", phone) or data.get("consent") is not True):
+        return account_error(400, "아이디 3~32자, 비밀번호 10자 이상 및 이름·주소·전화번호를 확인해 주세요.",
+                             "Check your username (3–32 characters), password (10+ characters), name, address and phone.")
+    if throttled(request, username):
+        return account_error(429, "잠시 후 다시 시도해 주세요.", "Please try again later.")
+    salt = secrets.token_hex(16)
+    digest = password_digest(password, salt)
+    try:
+        with member_db() as db:
+            db.execute("INSERT INTO members(username,password_salt,password_hash,full_name,address,phone,role,created_at) VALUES(?,?,?,?,?,?,'member',?)",
+                       (username,salt,digest,name,address,phone,int(time.time())))
+    except sqlite3.IntegrityError:
+        return account_error(409, "이미 사용 중인 아이디입니다.", "That username is already in use.")
+    return JSONResponse({"ok": True}, status_code=201, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/account/login")
+async def login_member(request: Request):
+    data = await account_payload(request)
+    if data is None:
+        return account_error(400, "잘못된 요청입니다.", "Invalid request.")
+    username = text_field(data,"username").casefold()
+    password = text_field(data,"password",False)
+    if not valid_username(username) or not 1 <= len(password) <= 128:
+        return account_error(401,"아이디 또는 비밀번호를 확인해 주세요.","Incorrect username or password.")
+    if throttled(request, username):
+        return account_error(429,"잠시 후 다시 시도해 주세요.","Please try again later.")
+    with member_db() as db:
+        row = db.execute("SELECT id,password_salt,password_hash,role FROM members WHERE username=?",(username,)).fetchone()
+        digest = password_digest(password, row["password_salt"] if row else "00"*16)
+        if not row or not hmac.compare_digest(digest,row["password_hash"]):
+            return account_error(401,"아이디 또는 비밀번호를 확인해 주세요.","Incorrect username or password.")
+        old = request.cookies.get(SESSION_COOKIE, "")
+        if re.fullmatch(r"[A-Za-z0-9_-]{43}", old):
+            db.execute("DELETE FROM sessions WHERE token_hash=?",(token_digest(old),))
+        now = int(time.time())
+        db.execute("DELETE FROM sessions WHERE expires_at<=?",(now,))
+        token = secrets.token_urlsafe(32)
+        db.execute("INSERT INTO sessions VALUES(?,?,?)",(token_digest(token),row["id"],now+SESSION_SECONDS))
+    response = JSONResponse({"ok": True, "role": row["role"]}, headers={"Cache-Control": "no-store"})
+    response.set_cookie(SESSION_COOKIE,token,max_age=SESSION_SECONDS,httponly=True,samesite="strict",
+                        secure=request.url.scheme=="https",path="/")
+    return response
+
+
+@router.post("/account/logout")
+async def logout_member(request: Request):
+    if await account_payload(request) is None:
+        return account_error(400, "잘못된 요청입니다.", "Invalid request.")
+    token = request.cookies.get(SESSION_COOKIE,"")
+    if re.fullmatch(r"[A-Za-z0-9_-]{43}",token):
+        with member_db() as db:
+            db.execute("DELETE FROM sessions WHERE token_hash=?",(token_digest(token),))
+    response=JSONResponse({"ok": True},headers={"Cache-Control": "no-store"})
+    response.delete_cookie(SESSION_COOKIE,path="/",httponly=True,samesite="strict",secure=request.url.scheme=="https")
+    return response
+
+
+def cart_response(data):
+    return JSONResponse(data,headers={"Cache-Control":"no-store"})
+
+
+def cart_plan(data, lang):
+    return build_meal_plan(MealPlanModel.model_validate({**data,"lang":lang}))
+
+
+def stored_cart(member_id):
+    with member_db() as db:
+        row=db.execute("SELECT plan_json FROM member_carts WHERE member_id=?",(member_id,)).fetchone()
+    return json.loads(row["plan_json"]) if row else None
+
+
+@router.get("/account/cart")
+def get_member_cart(request: Request, lang: str="ko"):
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    saved=stored_cart(member["id"])
+    if saved is None:
+        return cart_response({"ok":True,"cart":None})
+    try:
+        plan=cart_plan(saved,"en" if lang=="en" else "ko")
+    except (ValidationError,HTTPException):
+        return cart_response({"ok":True,"cart":None,"expired":True})
+    return cart_response({"ok":True,"cart":plan})
+
+
+@router.post("/account/cart")
+async def save_member_cart(request: Request):
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    data=await account_payload(request)
+    if data is None:
+        return account_error(400,"잘못된 요청입니다.","Invalid request.")
+    try:
+        plan=cart_plan(data,"en" if data.get("lang")=="en" else "ko")
+        if not data.get("menu_ids"):raise ValueError()
+    except (ValidationError,HTTPException,ValueError):
+        return account_error(422,"식단과 배송 희망일을 다시 선택해 주세요.","Please select your meals and requested date again.")
+    saved={k:plan[k] for k in ("days","meals_per_day","meal_slots","style","start_date","menu_ids")}
+    with member_db() as db:
+        db.execute("INSERT INTO member_carts(member_id,plan_json,updated_at) VALUES(?,?,?) ON CONFLICT(member_id) DO UPDATE SET plan_json=excluded.plan_json,updated_at=excluded.updated_at",(member["id"],json.dumps(saved),int(time.time())))
+    return cart_response({"ok":True,"cart":plan})
+
+
+@router.post("/account/cart/remove")
+async def remove_member_cart(request: Request):
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    if await account_payload(request) is None:
+        return account_error(400,"잘못된 요청입니다.","Invalid request.")
+    with member_db() as db:db.execute("DELETE FROM member_carts WHERE member_id=?",(member["id"],))
+    return cart_response({"ok":True})
+
+
+@router.post("/account/checkout-preview")
+async def checkout_preview(request: Request):
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    data=await account_payload(request)
+    if data is None:
+        return account_error(400,"잘못된 요청입니다.","Invalid request.")
+    saved=stored_cart(member["id"])
+    if saved is None:
+        return account_error(409,"장바구니가 비어 있습니다.","Your cart is empty.")
+    try:
+        plan=cart_plan(saved,"en" if data.get("lang")=="en" else "ko")
+    except (ValidationError,HTTPException):
+        return account_error(422,"배송 희망일을 다시 선택해 주세요.","Please select a new requested date.")
+    return cart_response({"ok":True,"preview_only":True,"charged":False,"order_created":False,"total_price_krw":plan["total_price_krw"],"shipping_fee_krw":plan["shipping_fee_krw"],"discount_krw":plan["discount_krw"]})
+
+
 @router.get("/login", response_class=HTMLResponse)
 @router.get("/signup", response_class=HTMLResponse)
 @router.get("/my-page", response_class=HTMLResponse)
 @router.get("/admin", response_class=HTMLResponse)
 def account_page(request: Request, lang: str = "ko"):
     locale = "en" if lang == "en" else "ko"
+    en = locale == "en"
     copy = COPY[locale]
-    account = ACCOUNT_COPY[locale]
     path = request.scope["route"].path
+    if path == "/admin" and not ADMIN_PAGE_ENABLED:
+        return RedirectResponse(f"/?lang={locale}", status_code=303, headers={"Cache-Control":"no-store"})
     section = {"/login": "login", "/signup": "signup", "/my-page": "my_page", "/admin": "admin_page"}[path]
     heading = escape(copy[section])
-    notice = account["notice"]
+    member = current_member(request)
+    if path in ("/my-page", "/admin") and not member:
+        return RedirectResponse(f"/login?lang={locale}&next={path}",status_code=303,headers={"Cache-Control":"no-store"})
+    logout = f'<button class="order-button" id="member-logout" type="button">{"Sign out" if en else "로그아웃"}</button>'
+    status_code=200
     if section == "admin_page":
-        notice = ("관리자 화면 미리보기입니다. 관리자 인증과 연결 후 실제 데이터를 관리할 수 있습니다."
-                  if locale == "ko" else "Admin preview. Real management requires administrator authentication.")
-        labels = (("식단·상품 관리", "게시판 관리", "제작·배송 관리", "고객 상담 관리") if locale == "ko"
-                  else ("Meal plans & products", "Community", "Packing & delivery", "Customer support"))
-        content = '<div class="admin-preview">' + "".join(
-            f'<section class="cart-box"><h2>{escape(label)}</h2><p>{escape(account["pending"])}</p></section>' for label in labels
-        ) + '</div>'
-        content += '<section class="cart-box plan-account-preview" id="plan-account-preview"></section>'
+        if member["role"] != "admin":
+            notice = "Administrator access only." if en else "관리자만 접근할 수 있습니다."
+            content = f'<a href="/my-page?lang={locale}">{escape(copy["my_page"])}</a>{logout}'
+            status_code=403
+        else:
+            notice = "Administrator dashboard · local member database" if en else "관리자 대시보드 · 한상 전용 회원 DB"
+            with member_db() as db:
+                count=db.execute("SELECT COUNT(*) FROM members WHERE role='member'").fetchone()[0]
+            content=f'<div class="cart-box"><h2>{"Registered members" if en else "가입 회원 수"}</h2><strong>{count}</strong></div>'
+            labels = ("Meal plans & products", "Community", "Packing & delivery", "Customer support") if en else ("식단·상품 관리", "게시판 관리", "제작·배송 관리", "고객 상담 관리")
+            pending = "Not connected yet" if en else "실제 운영 데이터 연결 준비 중"
+            content += '<div class="admin-preview">' + "".join(f'<section class="cart-box"><h2>{escape(label)}</h2><p>{pending}</p></section>' for label in labels)+'</div>'+logout
     elif section == "my_page":
-        content = f'<section class="cart-box">{escape(account["profile"])}</section><section class="cart-box plan-account-preview" id="plan-account-preview"></section>'
+        notice = "Your member profile" if en else "가입하신 회원 정보를 확인할 수 있어요."
+        labels = ("Username","Name","Address","Phone") if en else ("아이디","이름","주소","전화번호")
+        content='<section class="cart-box member-profile">'+''.join(f'<p><strong>{label}</strong> {escape(member[key])}</p>' for label,key in zip(labels,("username","full_name","address","phone")))+'</section>'
+        cart_title="Cart" if en else "장바구니"
+        checkout_title="Payment preview" if en else "결제"
+        content += f'<section class="cart-box member-cart"><h2>{cart_title}</h2><div id="member-cart" role="status">{"Loading…" if en else "장바구니 불러오는 중…"}</div></section>'
+        content += f'<section class="cart-box member-checkout"><h2>{checkout_title}</h2><div id="member-checkout"><p>{"No actual payment is processed." if en else "실제 결제는 진행되지 않습니다."}</p></div></section>'+logout
     else:
-        consent = ""
-        if section == "signup":
-            consent = f'<label><input type="checkbox" required> {escape(account["consent"])}</label>'
-        autocomplete = "new-password" if section == "signup" else "current-password"
+        signup = section == "signup"
+        notice = ("Local test service. Use test information, not actual personal details." if en else "로컬 실습 서비스입니다. 실제 개인정보 대신 테스트 정보를 사용해 주세요.") if signup else ("Sign in with your Hansang username." if en else "한상 회원 아이디로 로그인해 주세요.")
+        if ADMIN_PAGE_ENABLED and path == "/login" and request.query_params.get("next")=="/admin":
+            notice = "Please sign in with an administrator account." if en else "관리자 계정으로 로그인해 주세요."
+        extra = ""
+        if signup:
+            for key,label,autocomplete,kind,maxlen in (
+                ("full_name","Name" if en else "이름","name","text",80),
+                ("address","Address" if en else "주소","street-address","text",240),
+                ("phone","Phone" if en else "전화번호","tel","tel",25),
+            ):
+                extra += f'<label>{label}<input name="{key}" type="{kind}" autocomplete="{autocomplete}" maxlength="{maxlen}" required></label>'
+            extra += f'<label><input type="checkbox" name="consent" required> {"I understand that test records are saved locally." if en else "테스트 회원정보가 이 컴퓨터에 저장되는 것을 확인했습니다."}</label>'
+        autocomplete = "new-password" if signup else "current-password"
+        minimum = ' minlength="10"' if signup else ""
         content = (
-            '<form class="account-form">'
-            f'<label>{escape(account["email"])}<input type="email" required autocomplete="email"></label>'
-            f'<label>{escape(account["password"])}<input type="password" required autocomplete="{autocomplete}"></label>'
-            f'{consent}<button class="order-button" type="submit">{heading}</button>'
-            f'<p id="account-status" role="status" hidden>{escape(account["pending"])}</p>'
-            '</form>'
+            f'<form class="account-form" method="post" action="/account/{section}" data-endpoint="/account/{section}">'
+            f'<label>{"Username" if en else "아이디"}<input type="text" name="username" required autocomplete="username" minlength="3" maxlength="32"></label>'
+            f'<label>{"Password" if en else "비밀번호"}<input type="password" name="password" required autocomplete="{autocomplete}" maxlength="128"{minimum}></label>'
+            f'{extra}<button class="order-button" type="submit">{heading}</button>'
+            f'<p id="account-status" role="status" hidden></p></form>'
         )
-    if section == "login":
-        guest_label = "비회원으로 계속하기" if locale == "ko" else "Continue as a guest"
-        guest_note = ("회원가입 없이 식단을 선택하고 신청 미리보기를 이용할 수 있어요." if locale == "ko" else "Browse and build a meal plan without signing up.")
-        divider = "또는" if locale == "ko" else "or"
-        content += (f'<section class="guest-entry"><span class="guest-divider">{escape(divider)}</span>'
-                    f'<a class="guest-login-button" href="/?lang={locale}#meal-plan">{escape(guest_label)}</a>'
-                    f'<small>{escape(guest_note)}</small></section>')
     current = ' aria-current="page"'
-    return HTMLResponse(ACCOUNT.substitute(
+    response=fresh_store_response(Template((WEB_ROOT / "account.html").read_text(encoding="utf-8")).substitute(
         {key: escape(value) for key, value in copy.items()},
         heading=heading, notice=escape(notice), path=path, content=content,
         ko_current=current if locale == "ko" else "",
         en_current=current if locale == "en" else "",
     ))
+    response.status_code=status_code
+    return response
 
 
 @router.get("/chat", response_class=HTMLResponse)

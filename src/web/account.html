@@ -9,21 +9,32 @@
 </head>
 <body>
   <header class="header"><div class="wrap account-header">
-    <a class="brand" href="$home"><svg class="lemon-logo" viewBox="0 0 72 56" aria-hidden="true" focusable="false"><path d="M10 31C7 24 11 15 20 9s23-7 35 1l8 2-2 8c6 13-3 26-15 31-11 5-24 3-32-3l-8-3 3-8z" fill="#F4CD38"/><path d="M43 9C47 1 58 0 65 4c-4 8-11 12-22 5z" fill="#327948"/><path d="M16 28c0-6 4-11 9-14" fill="none" stroke="#FFF4AF" stroke-width="4" stroke-linecap="round"/></svg> <span class="brand-word">$brand<small>HANSANG</small></span></a>
+    <a class="brand" href="$home"><svg class="lemon-logo" viewBox="0 0 72 56" aria-hidden="true" focusable="false"><path d="M10 31C7 24 11 15 20 9s23-7 35 1l8 2-2 8c6 13-3 26-15 31-11 5-24 3-32-3l-8-3 3-8z" fill="#F4CD38"/><path d="M43 9C47 1 58 0 65 4c-4 8-11 12-22 5z" fill="#327948"/><path d="M16 28c0-6 4-11 9-14" fill="none" stroke="#FFF4AF" stroke-width="4" stroke-linecap="round"/><g class="lemon-holiday-ribbon" aria-hidden="true" transform="translate(51 10)">
+<ellipse cx="0" cy="5" rx="12" ry="10" fill="none" stroke="#235e39" stroke-width="5"/>
+<g fill="#428145"><ellipse cx="-10" cy="2" rx="3.2" ry="6" transform="rotate(-37 -10 2)"/><ellipse cx="10" cy="2" rx="3.2" ry="6" transform="rotate(37 10 2)"/><ellipse cx="-7" cy="12" rx="3" ry="5" transform="rotate(-56 -7 12)"/><ellipse cx="7" cy="12" rx="3" ry="5" transform="rotate(56 7 12)"/></g>
+<g fill="#de2d38" stroke="#a91d2d" stroke-width=".45"><circle cx="-10" cy="5" r="2.1"/><circle cx="10" cy="6" r="2.1"/><circle cx="-6" cy="13" r="1.8"/><circle cx="5" cy="14" r="1.8"/></g>
+<g fill="#f4d15b"><circle cx="-7" cy="-1" r="1.3"/><circle cx="7" cy="0" r="1.3"/><circle cx="0" cy="15" r="1.1"/></g>
+<path d="M-1 0C-2 6-4 12-6 20L-1 17 3 20C3 11 2 6 1 0Z" fill="#c51f32" stroke="#941b29" stroke-width=".5"/>
+<path d="M1 0C4 6 7 12 9 18L4 16 1 21C0 12-1 6-2 0Z" fill="#e32b3a" stroke="#a71d2b" stroke-width=".5"/>
+<path d="M-2-1C-8-7-14-9-15-6L-17 3C-11 5-7 3-2 1Z" fill="#df2435" stroke="#a3192a" stroke-width=".6"/>
+<path d="M2-1C8-7 14-9 15-6L17 3C11 5 7 3 2 1Z" fill="#df2435" stroke="#a3192a" stroke-width=".6"/>
+<path d="M-13-5Q-8-5-3-1M13-5Q8-5 3-1" fill="none" stroke="#f46a73" stroke-width="1" stroke-linecap="round"/>
+<rect x="-3.3" y="-3.4" width="6.6" height="6.8" rx="2" fill="#bd172a" stroke="#981321" stroke-width=".5"/>
+</g></svg> <span class="brand-word">$brand<small>HANSANG</small></span></a>
     <nav class="language" aria-label="$language_label">
       <a href="$path?lang=ko" lang="ko"$ko_current>한국어</a>
       <a href="$path?lang=en" lang="en"$en_current>English</a>
     </nav>
   </div></header>
-  <main class="wrap account-main">
+  <main class="wrap account-main" data-account-page="$path">
     <h1>$heading</h1>
     <p>$notice</p>
     $content
     <nav class="account-nav" aria-label="$menu_label">
       <a href="/signup?lang=$locale">$signup</a>
-      <a href="/login?lang=$locale">$login</a><a href="/?lang=$locale#meal-plan">$guest_login</a>
+      <a href="/login?lang=$locale">$login</a>
       <a href="/my-page?lang=$locale">$my_page</a>
-      <a href="/admin?lang=$locale">$admin_page</a>
+      
     </nav>
   </main>
 </body>

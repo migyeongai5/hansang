@@ -8,3 +8,6 @@ __pycache__/
 outputs/
 
 !.env.example
+
+# Local-only Hansang member records and SQLite sidecars
+/hansang-members.sqlite3*

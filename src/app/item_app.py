@@ -42,10 +42,10 @@ from collections import Counter
 from typing import Literal
 from uuid import uuid4
 
-MEAL_PRICE_KRW = 10000
+DAILY_PRICE_KRW = 10000
 SLOTS = ("breakfast","lunch","dinner")
 SLOT_LABELS = {"ko":{"breakfast":"아침","lunch":"점심","dinner":"저녁"},"en":{"breakfast":"Breakfast","lunch":"Lunch","dinner":"Dinner"}}
-DISCOUNTS = {7:5,30:20}
+DISCOUNTS = {7:10}
 # Menu concepts, reference imagery only.
 PLAN_CATALOG = (
  ("pumpkin-porridge","porridge","단호박죽·삶은 달걀·사과","Pumpkin porridge, egg and apple"),
@@ -86,7 +86,7 @@ def product(mid,lang):
 
 @app.get("/meal-plan/catalog")
 def meal_plan_catalog(lang: Literal["ko","en"]="ko"):
-    return {"menus":[product(x[0],lang) for x in PLAN_CATALOG],"meal_price_krw":MEAL_PRICE_KRW,"discounts":DISCOUNTS,"available_days":[7,30],"preview_only":True}
+    return {"menus":[product(x[0],lang) for x in PLAN_CATALOG],"daily_price_krw":DAILY_PRICE_KRW,"discounts":DISCOUNTS,"available_days":[7],"preview_only":True}
 
 def build_meal_plan(model):
     today=datetime.now(timezone(timedelta(hours=9))).date()
@@ -105,10 +105,10 @@ def build_meal_plan(model):
     for offset in range(0,model.days,7):
         end=min(offset+7,model.days);group=meals[offset*count:end*count];qty=Counter(x["id"] for x in group)
         batches.append({"batch":len(batches)+1,"delivery_date":group[0]["date"],"day_from":offset+1,"day_to":end,"kits":len(group),"packing_list":[{**product(mid,model.lang),"quantity":n} for mid,n in qty.items()]})
-    subtotal=model.days*count*MEAL_PRICE_KRW; discount=DISCOUNTS[model.days]; saving=subtotal*discount//100
-    return {"version":2,"days":model.days,"meals_per_day":count,"meal_slots":slots,"meal_count":len(meals),"style":model.style,"start_date":start.isoformat(),
-            "meal_price_krw":MEAL_PRICE_KRW,"daily_price_krw":count*MEAL_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"total_price_krw":subtotal-saving,
-            "currency":"KRW","shipping_fee_krw":0 if model.days==30 else None,"preview_only":True,"menu_ids":ids,"meals":meals,"delivery_batches":batches}
+    subtotal=model.days*DAILY_PRICE_KRW; discount=DISCOUNTS[model.days]; saving=subtotal*discount//100
+    return {"version":3,"days":model.days,"meals_per_day":count,"meal_slots":slots,"meal_count":len(meals),"style":model.style,"start_date":start.isoformat(),
+            "daily_price_krw":DAILY_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"total_price_krw":subtotal-saving,
+            "currency":"KRW","shipping_fee_krw":0,"preview_only":True,"menu_ids":ids,"meals":meals,"delivery_batches":batches}
 
 @app.post("/meal-plan/preview")
 def meal_plan_preview(model: MealPlanModel):
@@ -129,7 +129,7 @@ from src.model.AiChatModel import SupportQuestionModel
 @app.post("/meal-plan/support")
 def plan_support(model:SupportQuestionModel):
     if model.lang=="ko":
-        answer="한 끼 정상가 10,000원. 하루 1·2·3끼 중 선택하세요. 7일 5% 할인: 66,500원/133,000원/199,500원. 30일 20% 할인: 240,000원/480,000원/720,000원. 메인에서 아침·점심·저녁을 교체하고 희망 배송일을 선택할 수 있습니다. 30일 플랜은 무료배송, 7일 플랜은 배송비 별도입니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
+        answer="하루 정상가 10,000원. 7일 식단 정상가 70,000원에서 10% 할인되어 63,000원이며 무료배송입니다. 30일 플랜은 준비 중입니다. 나만의 밀키트에서 메뉴를 교체할 수 있습니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
     else:
-        answer="KRW 10,000 per meal. Choose 1, 2 or 3 meals per day. Weekly 5% off: 66,500/133,000/199,500 KRW. Monthly 20% off: 240,000/480,000/720,000 KRW. Customize meals and proposed delivery dates. Monthly delivery is free; weekly shipping is quoted separately. Nutrition, allergens and actual delivery require confirmation. Demo only."
+        answer="KRW 10,000 per day. The 7-day plan is KRW 63,000 after 10% off the regular KRW 70,000, with free delivery. Monthly plans are not available yet. Customize menus in your meal kit. Nutrition, allergens and actual delivery require confirmation. Demo only."
     return {"answer":answer,"offer_wholesale":False,"saved":False}

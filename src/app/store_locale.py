@@ -382,3 +382,6 @@ COPY["en"].update({
 
 COPY["ko"]["guest_login"] = "비회원 로그인"
 COPY["en"]["guest_login"] = "Guest"
+
+COPY["ko"].update({"hero_intro":"하루 10,000원","hero_description":"일주일 건강식단을 직접 구성하세요.","hero_caption":"7일 10% 할인 · 무료배송","hero_week_value":"7일 10%","delivery_week_short":"전 상품 무료배송","plan_daily":"하루 정상가","plan_week_sub":"7일 · 10% 할인 · 무료배송","plan_shipping_note":"전 상품 무료배송","phone_feature2":"일주일 10% 할인 · 무료배송"})
+COPY["en"].update({"hero_intro":"KRW 10,000 per day","hero_description":"Build your weekly healthy meal plan.","hero_caption":"7 days 10% off · Free delivery","hero_week_value":"7 days 10%","delivery_week_short":"Free delivery","plan_daily":"Regular price per day","plan_week_sub":"7 days · 10% off · Free delivery","plan_shipping_note":"Free delivery","phone_feature2":"10% off weekly · free delivery"})

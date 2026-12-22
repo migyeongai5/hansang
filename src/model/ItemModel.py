@@ -13,12 +13,12 @@ from typing import Literal
 from pydantic import StrictBool
 
 class MealPlanModel(BaseModel):
-    days: Literal[7, 30]
+    days: Literal[7]
     meals_per_day: Literal[1, 2, 3] = 3
     meal_slots: list[Literal["breakfast", "lunch", "dinner"]] | None = Field(default=None, max_length=3)
     style: Literal["variety", "rice", "soup"] = "variety"
     start_date: date | None = None
-    menu_ids: list[str] | None = Field(default=None, max_length=90)
+    menu_ids: list[str] | None = Field(default=None, max_length=21)
     lang: Literal["ko", "en"] = "ko"
 
 class MealPlanRequestPreviewModel(MealPlanModel):

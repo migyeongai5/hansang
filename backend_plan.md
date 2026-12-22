@@ -133,3 +133,20 @@
 - 미적용 schema 초안을 수정하되 실제 공유 Supabase에 적용하지 않는다. 실습 신청 미리보기만 생성하며 실제 주문·개인정보·결제·배송 확정 없음.
 
 - 기간별 배송료: 30일 무료배송(0원), 7일 미확정(null). 생일 및 첫구매 쿠폰은 회원 인증/1회 사용 여부 검증 전 실제 발급하지 않는다.
+
+## 14. 한상 회원가입·로그인·관리자 인증 (2026-12-23, 저장소 선택 대기)
+- 회원가입 필드: 아이디(중복 확인), 비밀번호(일방향 안전 해시), 이름, 주소, 전화번호. 일반 회원으로만 가입 가능. 개인정보 수집 안내 및 명시 동의.
+- 로그인: 서버에서 자격 검증 및 무작위 만료 세션 발급, HttpOnly/SameSite 쿠키, 로그아웃. 마이페이지는 본인만 조회. 관리자 페이지 및 관리 API는 서버에서 관리자 권한 확인, 일반 가입으로 관리자 권한 획득 금지. 관리 계정 지정 및 생성은 별도 본인 조작/승인.
+- 기존 AIChat 공유 Supabase를 임의로 변경하지 않는다. 사용자가 한상 전용 로컬 SQLite 파일 생성 또는 한상 전용 Supabase 연결 중 선택 후 해당 저장소만 사용. 실제 회원 정보를 테스트할 때 입력하지 않고 합성 데이터로 가입→로그인→로그아웃, 잘못된 비밀번호, 중복 아이디, 관리자 접근 거부 검증.
+- 관리자 기본 화면: 회원 목록은 인증된 관리자에게만 표시, 연락처 및 주소 기본 마스킹; 게시판·식단·배송 관리 분리. 실제 결제, 배송, 쿠폰 및 외부 시스템은 연결하지 않음.
+
+## 15. 주간 플랜 단순화 (2026-12-23)
+- 하루 기본 10,000원, 7일 정상가 70,000원에 10% 할인 = 63,000원, 배송비 0원. 30일 플랜 보류 및 API에서 선택 거부. 현재 아침·점심·저녁 구성은 유지하고 하루 총액으로 계산하되, 1끼/3끼 포함 여부는 사용자 확인에 따라 조정. 실제 주문 저장 및 결제 없음.
+
+
+## Local member authentication (approved 2026-12-23)
+- Isolated SQLite file hansang-members.sqlite3, ignored by git. No shared AIChat database updates. Passwords salted PBKDF2; random opaque hashed session tokens; expiry, logout, same-origin JSON, login throttling, role checks. Public signup creates members only. Admin provisioning requires owner-selected account.
+
+- Disable administrator page temporarily at the owner’s request; keep role checks and member DB intact.
+
+- One server-priced, authenticated cart per local member. Payment preview only; no card data, real charge or order.

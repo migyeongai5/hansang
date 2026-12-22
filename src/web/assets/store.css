@@ -743,3 +743,124 @@ main.wrap>section[data-store-view].community-section{padding-block:55px;}
 @media(max-width:760px){.hero-robot-speech{font-size:.73rem;max-width:145px;padding:6px 8px;}}
 
 #home .hero-gift-price{width:fit-content;padding-inline:3px;font-weight:900;background:linear-gradient(to bottom,transparent 63%,#F2B84B9e 63%,#F2B84B9e 88%,transparent 88%);}
+
+/* Hide the former header guest link in the running cached template only. */
+.account-menu .nav-guest{display:none!important;}
+
+/* Footer brand only; cached page may still contain old links. */
+.storefront-footer .footer-links{display:none!important;}
+.storefront-footer{justify-content:center;text-align:center;}
+
+/* Compact day-by-day meal planner: thumbnails instead of oversized photos. */
+#meal-plan .plan-builder{padding:clamp(12px,2vw,25px);}
+#meal-plan .plan-grid{gap:10px;}
+#meal-plan .plan-day{padding:9px 10px;background:#f9faf4;border-color:#dfe5d7;}
+#meal-plan .plan-day>.plan-day-date{font-size:.93rem;margin:0 0 8px;color:#2f6240;}
+#meal-plan .plan-day-meals{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:8px;}
+#meal-plan .plan-meal{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:start;gap:8px;padding:8px;border-radius:10px;overflow:visible;}
+#meal-plan .plan-meal-visual{width:96px;height:64px;min-height:0;aspect-ratio:1.5;border-radius:7px;align-self:center;background-repeat:no-repeat;}
+#meal-plan .plan-meal-visual img{width:100%;height:100%;min-height:0;aspect-ratio:1.5;object-fit:cover;}
+#meal-plan .plan-day-copy{padding:0;gap:4px;min-width:0;display:grid;}
+#meal-plan .plan-slot{font-size:.75rem;}
+#meal-plan .plan-day h3{font-size:.88rem;line-height:1.32;word-break:keep-all;}
+#meal-plan .plan-day label{gap:3px;font-size:.72rem;margin-top:1px;}
+#meal-plan .plan-day select{padding:6px 5px;font-size:.78rem;min-height:34px;}
+#meal-plan .plan-period label span{padding:14px;gap:4px;}
+#meal-plan .plan-intro{margin-bottom:20px;}
+@media(max-width:760px){#meal-plan .plan-day-meals{grid-template-columns:1fr;}#meal-plan .plan-meal{grid-template-columns:78px minmax(0,1fr);padding:7px;gap:9px;}#meal-plan .plan-meal-visual{width:78px;height:52px;}#meal-plan .plan-day{padding:8px;}#meal-plan .plan-day h3{font-size:.87rem;}#meal-plan .plan-day select{font-size:.8rem;min-height:37px;}}
+
+/* Remove the standalone delivery navigation from the active cached template. */
+.main-menu [data-store-nav="delivery"]{display:none!important;}
+
+/* Categorized support guide links */
+.support-quick{display:flex;flex-wrap:wrap;gap:7px}
+.support-guide-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;white-space:normal}
+.support-guide-links a{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid #b5c4a6;border-radius:999px;background:#eff5e8;color:#244c33;font-weight:700;text-decoration:none;font-size:.76rem}
+.support-guide-links a:hover,.support-guide-links a:focus-visible{background:#dcebd0;text-decoration:underline}
+
+/* Temporarily hide the meal plan setup section; keep the existing selections for the menu preview. */
+#meal-plan .plan-builder > .plan-steps,
+#meal-plan .plan-builder > .plan-controls,
+#meal-plan .plan-builder > .plan-period{display:none!important}
+
+/* Left-aligned language pill beside the brand. */
+.header-left{display:flex;align-items:center;gap:clamp(10px,1.2vw,18px);flex:0 0 auto;min-width:0}
+.header .language{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid #31583a;border-radius:999px;background:#fffdf6;flex-shrink:0}
+.header .language a{font-size:.76rem;padding:6px 9px;line-height:1.25;border-radius:999px;text-decoration:none;white-space:nowrap;color:#234b32}
+.header .language a[aria-current]{background:#235d3b;color:#fff;text-decoration:none}
+.header .language a:hover:not([aria-current]){background:#ebf1e4;text-decoration:none}
+@media(max-width:760px){.header-inner .header-left{grid-column:1/-1;grid-row:1;justify-content:flex-start;gap:12px}.header .language a{padding:5px 8px}}
+
+/* Separate the admin shortcut from the customer account links. */
+.account-menu a[href^="/admin?"]{margin-left:12px;border:1px solid #31583a;border-radius:999px;padding:8px 13px;color:#234b32;font-weight:750;white-space:nowrap}
+.account-menu a[href^="/admin?"]:hover,.account-menu a[href^="/admin?"]:focus-visible{background:#eaf1e6;text-decoration:none}
+@media(max-width:760px){.account-menu a[href^="/admin?"]{margin-left:5px;padding:6px 8px}.account-menu{gap:8px;flex-wrap:wrap}}
+
+/* Main navigation brand accents */
+.main-menu a[data-store-nav]{color:#235d3b;font-weight:750}
+.main-menu a[data-store-nav][aria-current="page"],.main-menu a[data-store-nav]:hover{color:#b84b29}
+
+/* Photo-first opening: leave more space for the food imagery. */
+@media(min-width:761px){#home.hero-editorial{grid-template-columns:minmax(0,.44fr) minmax(0,.56fr)}
+#home.hero-editorial .hero-copy{padding-right:clamp(22px,2.6vw,45px)}
+#home .hero-weekly-art{padding:clamp(16px,2.3vw,34px)}
+#home .hero-weekly{width:min(100%,760px)}}
+#home .hero-title-robot-row h1#hero-title{font-size:clamp(1.65rem,2.55vw,3rem);line-height:1.22}
+#home .hero-gift-message{font-size:clamp(1.03rem,1.43vw,1.28rem);line-height:1.42;margin-bottom:14px}
+#home .hero-weekly h2{font-size:clamp(1.3rem,1.85vw,1.82rem);margin-bottom:9px}
+#home .hero-weekly-card .feature-meal-copy{padding:clamp(10px,1.2vw,18px);gap:3px}
+#home .hero-weekly-card .feature-meal-copy strong{font-size:clamp(1.25rem,1.9vw,1.9rem);margin-bottom:2px}
+#home .hero-weekly-card .feature-meal-copy span{font-size:clamp(.8rem,1.05vw,.98rem);line-height:1.4}
+@media(max-width:760px){#home .hero-title-robot-row h1#hero-title{font-size:clamp(1.55rem,5.5vw,2.25rem)}#home .hero-weekly-art{padding:16px 14px 20px}}
+
+/* Compact weekly meal-plan introduction so the actual menu appears sooner. */
+#meal-plan.solo-plan{padding-top:clamp(12px,1.7vw,24px)}
+#meal-plan .plan-intro{max-width:none;margin:0 auto 12px}
+#meal-plan .plan-intro .section-kicker{font-size:.7rem;margin:0 0 3px;line-height:1.2}
+#meal-plan #plan-title{font-size:clamp(1.45rem,2.2vw,2rem);line-height:1.25;margin:0 0 5px;letter-spacing:-.04em}
+#meal-plan .plan-intro .section-subtitle{font-size:.9rem;line-height:1.4;margin:0 0 9px}
+#meal-plan .plan-perday{gap:6px;line-height:1.15}
+#meal-plan .plan-perday strong{font-size:clamp(1.35rem,1.7vw,1.65rem);letter-spacing:-.035em}
+#meal-plan .plan-perday span{font-size:.8rem}
+#meal-plan #plan-status{margin:4px 0 7px}
+#meal-plan .plan-weeks{padding:0 0 7px}
+
+/* Bring pricing directly below the hero message instead of anchoring it to the bottom. */
+#home .hero-benefits{margin-top:6px;padding-top:12px;align-self:flex-start}
+
+/* Distinct customer login and admin shortcuts. */
+.account-menu .nav-login{background:#b72e35;border-color:#b72e35;color:#fff;font-weight:750}
+.account-menu .nav-login:hover,.account-menu .nav-login:focus-visible{background:#98232a;color:#fff;text-decoration:none}
+.account-menu a[href^="/admin?"]{background:#235d3b;border-color:#235d3b;color:#fff}
+.account-menu a[href^="/admin?"]:hover,.account-menu a[href^="/admin?"]:focus-visible{background:#18472c;color:#fff;text-decoration:none}
+
+/* Hide the extra pause icon from the visible weekday row; keep keyboard access. */
+#hero-weekly-controls .hero-weekly-pause:not(:focus-visible){position:absolute;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#home .hero-benefits .hero-discount-blue{color:#155bb8;font-weight:900}
+
+#home .hero-benefits strong{font-size:clamp(1.1rem,1.65vw,1.35rem)}
+#home .hero-benefits small{font-size:clamp(.78rem,1.05vw,.88rem)}
+
+/* Center the Korean wordmark above the existing rainbow English wordmark. */
+.header .brand .brand-word{font-size:1.9rem;text-align:center;justify-items:center;letter-spacing:-.045em;line-height:1.05}
+.header .brand .brand-word small{text-align:center;justify-self:center}
+@media(max-width:760px){.header .brand .brand-word{font-size:1.7rem}}
+
+#home .hero-gift-final{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+#home .hero-door-delivery{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:clamp(.82rem,1.12vw,1rem);color:#255c39;font-weight:850;vertical-align:middle;letter-spacing:-.03em}
+#home .hero-door-delivery svg{width:clamp(57px,6vw,89px);height:auto;flex:0 0 auto;overflow:visible}
+
+#home .hero-door-delivery{font-size:clamp(.92rem,1.28vw,1.13rem);gap:6px}
+#home .hero-door-delivery svg{width:clamp(72px,7.2vw,108px)}
+
+/* Compact account entry, independent of general .wrap width. */
+.account-main[data-account-page="/login"],.account-main[data-account-page="/signup"]{width:min(calc(100% - 32px),460px);max-width:460px;margin:clamp(20px,5vh,50px) auto 48px;}
+.account-main[data-account-page="/login"] h1,.account-main[data-account-page="/signup"] h1{font-size:clamp(1.6rem,3vw,2.1rem);text-align:center;margin:0 0 10px;}
+.account-main[data-account-page="/login"]>p,.account-main[data-account-page="/signup"]>p{font-size:.88rem;text-align:center;margin:0 0 18px;}
+.account-main .account-form{padding:clamp(16px,4vw,24px);gap:14px;}
+.account-main .account-form input:not([type="checkbox"]){min-height:44px;}
+.account-main .guest-entry{display:none!important;}
+.account-main .account-nav{font-size:.88rem;}
+
+.member-profile,.member-cart,.member-checkout{margin:16px 0;max-width:720px}.member-cart h2,.member-checkout h2{font-size:1.45rem;margin-bottom:12px}.member-cart h3{font-size:1.12rem}.member-cart p,.member-checkout p{margin:8px 0;font-size:.92rem}.member-cart details{margin:12px 0}.member-cart details ul{padding-left:20px;max-height:250px;overflow:auto}.member-cart-actions{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}.member-edit-link{color:#235d3b;font-weight:750;text-decoration:underline}.member-payment-summary{display:grid;grid-template-columns:1fr auto;gap:10px 18px;margin:0 0 18px}.member-payment-summary dd{margin:0;text-align:right;font-weight:700}.member-payment-summary dt:last-of-type,.member-payment-summary dd:last-of-type{border-top:1px solid #c9d5c6;padding-top:10px;color:#235d3b;font-weight:800}.member-checkout .order-button{width:100%}.member-profile p{overflow-wrap:anywhere}

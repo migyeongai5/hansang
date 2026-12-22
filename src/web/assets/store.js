@@ -409,7 +409,17 @@ window.addEventListener("hashchange", updateLanguageLinks);
 (() => {
   const section = document.querySelector("#community");
   if (!section) return;
+  const en = document.documentElement.lang === "en";
+  const tabs = section.querySelector(".community-tabs");
+  const all = document.createElement("button");all.type="button";all.className="add";all.dataset.community="ALL";all.textContent=en?"All":"전체";tabs.prepend(all);
   const buttons = [...section.querySelectorAll("[data-community]")];
+  const mockPosts = [
+    ["NOTICE","한상에 오신 것을 환영합니다!","혼자서도 맛있고 든든한 한 끼를 준비해 보세요. 한상에서 일주일 건강식단을 살펴보고 내 식단을 구성할 수 있어요.","Welcome to Hansang!","Explore healthy Korean meals for one and build your own menu."],
+    ["NOTICE","한상봇 상담 이용 안내","가격, 메뉴, 배송, 계정 문의를 선택하면 한상봇이 관련 내용을 안내해 드립니다.","How to use Hansangbot","Choose pricing, menu, delivery or account help for a quick guide."],
+    ["REVIEW","혼밥도 즐거운 식사 시간","예시 후기: 나물 비빔밥과 두부로 차린 식탁이 알록달록해서 기분이 좋았어요.","Enjoyable meals for one","Sample review: the colorful bibimbap and tofu made my meal feel special."],
+    ["RECIPE","맛있는 나물 비빔밥 만들기","밥 위에 준비한 채소와 두부를 올리고 기호에 맞게 양념을 더해 비벼 보세요.","Making vegetable bibimbap","Top rice with prepared vegetables and tofu, then season and mix to taste."],
+    ["RECIPE","간단한 아침, 오트밀 한 그릇","오트밀에 플레인 요거트와 견과류를 곁들여 바쁜 아침을 간편하게 준비해 보세요.","Simple oatmeal breakfast","Pair oatmeal with plain yogurt and nuts for a simple morning meal."]
+  ].map(([category,koTitle,koBody,enTitle,enBody])=>({category,title:(en?"[Sample] ":"[예시] ")+(en?enTitle:koTitle),content:en?enBody:koBody}));
   const status = section.querySelector("#community-status");
   const list = section.querySelector("#community-list");
   let sequence = 0;
@@ -418,13 +428,9 @@ window.addEventListener("hashchange", updateLanguageLinks);
     const category = button.dataset.community;
     buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
     list.replaceChildren(); status.textContent = section.dataset.loading;
-    try {
-      const response = await fetch("/board/category/" + encodeURIComponent(category), {headers: {"Accept":"application/json"}});
-      if (!response.ok) throw new Error("Category unavailable");
-      const rows = await response.json();
-      if (!Array.isArray(rows)) throw new Error("Invalid response");
-      if (request !== sequence) return;
-      const safeRows = rows.filter(row => row && row.category === category && typeof row.title === "string" && typeof row.content === "string");
+    const safeRows = category==="ALL"?mockPosts:mockPosts.filter(row=>row.category===category);
+    // These five posts are mock data only; do not write fictional posts to Supabase.
+    if (request !== sequence) return;
       const nodes = safeRows.map((row, i) => {
         const li = document.createElement("li"), details = document.createElement("details"), summary = document.createElement("summary");
         const number = document.createElement("span"), title = document.createElement("span"), body = document.createElement("div");
@@ -437,9 +443,6 @@ window.addEventListener("hashchange", updateLanguageLinks);
       });
       list.replaceChildren(...nodes);
       status.textContent = safeRows.length ? String(safeRows.length) + " " + section.dataset.count : section.dataset.empty;
-    } catch {
-      if (request === sequence) status.textContent = section.dataset.error;
-    }
   }
   buttons.forEach(button => button.addEventListener("click", ()=>selectCategory(button)));
   if (buttons.length) selectCategory(buttons[0]);
@@ -492,10 +495,64 @@ window.addEventListener("hashchange", updateLanguageLinks);
   languageControl.addEventListener("change",productOptions);
   audience.addEventListener("change", () => {offered = false; updateBuyerButton();});
   product.addEventListener("change", () => {pendingId = null; pendingFingerprint = "";});
-  support.querySelectorAll("[data-support-quick]").forEach(button => button.addEventListener("click", () => {
-    if (send.disabled) return;
-    question.value = strings()[button.dataset.supportQuick]; question.focus();
-  }));
+  // Four instant guides and one free-text inquiry, shared by every chatbot entrance.
+  const quick = support.querySelector(".support-quick");
+  const guides = {
+    ko: {
+      greeting: "안녕하세요! 어떤 도움이 필요하세요? 아래 문의 유형을 선택하거나 기타문의에 직접 질문해 주세요.",
+      topics: [
+        ["price", "가격문의", "하루 정상가 10,000원입니다.\n일주일 정상가 70,000원 → 10% 할인 63,000원.\n한상은 배송비가 무료입니다.", [["일주일 식단 보기", "#meal-plan"]]],
+        ["menu", "메뉴문의", "한식 건강식단을 일주일 단위로 구성할 수 있어요. 나만의 밀키트에서 아침·점심·저녁을 살펴보고 원하는 메뉴로 교체해 보세요. 실제 원재료·알레르기·영양 정보는 추후 확인이 필요합니다.", [["나만의 밀키트 보기", "#meal-plan"]]],
+        ["delivery", "배송문의", "한상 밀키트는 무료배송입니다. 실제 배송 지역과 일정은 확정 전 확인이 필요합니다.", [["일주일 식단 보기", "#meal-plan"]]],
+        ["account", "계정문의", "회원가입, 로그인, 마이페이지는 아래에서 확인할 수 있어요. 현재 계정 기능은 미리보기로 실제 가입·인증 및 주문 내역 조회는 아직 연결되지 않았습니다. 비밀번호나 개인정보는 여기에 입력하지 마세요.", [["로그인", "/login?lang=ko"], ["회원가입", "/signup?lang=ko"], ["마이페이지", "/my-page?lang=ko"]]],
+        ["other", "기타문의", "", []]
+      ],
+      prompt: "궁금한 내용을 직접 입력해 주세요."
+    },
+    en: {
+      greeting: "Hello! Choose a topic below for quick help, or type your own question under Other.",
+      topics: [
+        ["price", "Pricing", "KRW 10,000 per day.\n7 days: regular KRW 70,000 → 10% off, KRW 63,000.\nFree delivery.", [["View the weekly meal plan", "#meal-plan"]]],
+        ["menu", "Menus", "Build a weekly Korean-style meal plan. Browse and customize breakfast, lunch and dinner in your meal plan. Actual ingredients, allergies and nutrition require confirmation.", [["View my meal kit", "#meal-plan"]]],
+        ["delivery", "Delivery", "Delivery is free for Hansang meal kits. Actual delivery locations and dates require confirmation.", [["View the weekly meal plan", "#meal-plan"]]],
+        ["account", "Account", "Use the links below for login, sign-up or My Page. These pages are previews; actual authentication and order history are not connected yet. Do not enter passwords or private information here.", [["Log in", "/login?lang=en"], ["Sign up", "/signup?lang=en"], ["My Page", "/my-page?lang=en"]]],
+        ["other", "Other", "", []]
+      ],
+      prompt: "Type your own question here."
+    }
+  };
+  function renderTopics() {
+    const guide=guides[language()];
+    log.querySelector('[data-helper-text="helper_support_greeting"]')?.replaceChildren(guide.greeting);
+    quick.replaceChildren(...guide.topics.map(([key,label])=>{
+      const button=document.createElement("button");
+      button.type="button";button.className="add";button.dataset.supportTopic=key;button.textContent=label;
+      return button;
+    }));
+  }
+  renderTopics();
+  languageControl.addEventListener("change",renderTopics);
+  quick.addEventListener("click",event=>{
+    const button=event.target.closest("[data-support-topic]");
+    if(!button||send.disabled)return;
+    const guide=guides[language()];
+    const topic=guide.topics.find(x=>x[0]===button.dataset.supportTopic);
+    if(!topic)return;
+    const [key,label,answer,links]=topic;
+    if(key==="other"){
+      question.placeholder=guide.prompt;question.focus();return;
+    }
+    appendMessage("user",label);
+    appendMessage("agent",answer);
+    const actions=document.createElement("div");actions.className="support-guide-links";
+    for(const [title,url] of links){
+      const a=document.createElement("a");a.href=url;a.textContent=title;
+      if(url.startsWith("#"))a.addEventListener("click",()=>{if(helper.open)helper.close();});
+      actions.append(a);
+    }
+    if(actions.children.length)log.lastElementChild.append(actions);
+    log.scrollTop=log.scrollHeight;
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const q = question.value.trim();
@@ -626,7 +683,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const combos={1:[["breakfast"],["lunch"],["dinner"]],2:[["breakfast","lunch"],["breakfast","dinner"],["lunch","dinner"]],3:[["breakfast","lunch","dinner"]]};
   const count=()=>Number($("plan-meals-per-day").value);
   function updateSlots(){const select=$("plan-slots");select.replaceChildren();for(const slots of combos[count()]){const opt=element("option",slots.map(s=>slotLabels[s]).join(" + "));opt.value=slots.join(",");select.append(opt);}select.selectedIndex=select.options.length-1;}
-  function updatePrices(){for(const [key,days,discount] of [["week",7,5],["month",30,20]]){const original=days*count()*10000;$("plan-"+key+"-original").textContent=fmt(original);$("plan-"+key+"-price").textContent=fmt(original*(100-discount)/100);$("plan-"+key+"-info").textContent=days*count()+words.meal+" · "+discount+"% "+(en?"off":"할인")+(days===30?(en?" · Free delivery":" · 무료배송"):"");}}
+  function updatePrices(){ $("plan-week-original").textContent=fmt(70000);$("plan-week-price").textContent=fmt(63000);$("plan-week-info").textContent=en?"7 days · 10% off · Free delivery":"7일 · 10% 할인 · 무료배송"; }
   function quoteText(plan){return (en?"Normal ":"정상가 ")+fmt(plan.subtotal_price_krw)+" · "+plan.discount_percent+"% "+(en?"off ":"할인 ")+fmt(plan.discount_krw);}
   function payload(ids){return {days:Number(section.querySelector('input[name="plan-duration"]:checked').value),meals_per_day:count(),meal_slots:$("plan-slots").value.split(","),style:$("plan-style").value,start_date:$("plan-start").value||null,menu_ids:ids||null,lang:en?"en":"ko"};}
   function visual(menu){const box=element("div",undefined,"plan-meal-visual");setVisual(box,menu);return box;}
@@ -683,7 +740,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     controls.replaceChildren(prev,dots,next,pause);
     controls.hidden=false;show(0);schedule();
   }
-  async function weekly(){try {const week=await request("preview",{days:7,meals_per_day:3,lang:en?"en":"ko"});const track=$("menu-carousel");track.replaceChildren();const labels=en?["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]:["월요일","화요일","수요일","목요일","금요일","토요일","일요일"];for(let day=1;day<=7;day++){const group=week.meals.filter(m=>m.day===day);const a=element("a",undefined,"feature-meal");a.href="#meal-plan";const pic=visual(group[1]);pic.classList.add("weekly-visual");const text=element("div",undefined,"feature-meal-copy");text.append(element("strong",labels[day-1]));for(const m of group)text.append(element("span",m.slot_label+" · "+m.name));a.append(pic,text);track.append(a);}renderHomeWeek(track);const prev=$("carousel-prev"),next=$("carousel-next");prev.disabled=true;next.disabled=false;track.addEventListener("scroll",()=>{prev.disabled=track.scrollLeft<=2;next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-2;},{passive:true});}catch{$("menu-carousel").textContent=words.error;const slides=$("hero-weekly-slides");if(slides)slides.textContent=words.error;}}
+  async function weekly(){try {const week=await request("preview",{days:7,meals_per_day:3,lang:en?"en":"ko"});const track=document.createElement("div");const labels=en?["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]:["월요일","화요일","수요일","목요일","금요일","토요일","일요일"];for(let day=1;day<=7;day++){const group=week.meals.filter(m=>m.day===day);const a=element("a",undefined,"feature-meal");a.href="#meal-plan";const pic=visual(group[1]);pic.classList.add("weekly-visual");const text=element("div",undefined,"feature-meal-copy");text.append(element("strong",labels[day-1]));for(const m of group)text.append(element("span",m.slot_label+" · "+m.name));a.append(pic,text);track.append(a);}renderHomeWeek(track);}catch{const slides=$("hero-weekly-slides");if(slides)slides.textContent=words.error;}}
   async function request(path, data) {
     const response=await fetch("/item/meal-plan/"+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)});
     if(!response.ok)throw new Error("Plan unavailable");
@@ -715,7 +772,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       }card.append(group);grid.append(card);
     }
     $("plan-price").textContent=words.total+" · "+fmt(plan.total_price_krw);
-    $("plan-discount-summary").textContent=quoteText(plan);$("plan-shipping-note").textContent=plan.shipping_fee_krw===0?(en?"Monthly delivery: ₩0":"월간 무료배송 · 배송비 0원"):(en?"Weekly shipping quoted separately":"주간 배송비 별도 확인");
+    $("plan-discount-summary").textContent=quoteText(plan);$("plan-shipping-note").textContent=plan.shipping_fee_krw===0?(en?"Free delivery: ₩0":"무료배송 · 배송비 0원"):(en?"Weekly shipping quoted separately":"주간 배송비 별도 확인");
     $("plan-batch-summary").textContent=plan.meal_count+words.meal+" · "+plan.delivery_batches.length+words.batch;
     $("plan-summary").hidden=false;review.disabled=false;
   }
@@ -741,6 +798,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       box.append(ul);target.append(box);
     }
   }
+  submit.textContent=en?"Add to cart":"장바구니 담기";
   updateSlots();updatePrices();weekly();
   $("plan-meals-per-day").addEventListener("change",()=>{updateSlots();updatePrices();generate();});
   $("plan-slots").addEventListener("change",()=>generate());
@@ -761,13 +819,17 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     if(!state.reviewed||!$("plan-confirm").checked){$("plan-receipt").textContent=words.review;return;}
     submit.disabled=true;
     try {
-      const receipt=await request("request-preview",{...state.reviewed,confirmed:true});
-      if(receipt.recorded!==false||receipt.delivery_confirmed!==false||!receipt.preview_only)throw new Error("Unexpected receipt");
-      packing(receipt);
-      let note=words.noOrder;
-      try{localStorage.setItem("hansang-meal-plan-demo-v2",JSON.stringify(receipt));}catch{note=words.saveError;}
-      $("plan-receipt").textContent=words.submitted+receipt.reference+"\n"+note;
+      const response=await fetch("/account/cart",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(state.reviewed)});
+      const lang=en?"en":"ko";
+      if(response.status===401){
+        sessionStorage.setItem("hansang-pending-cart",JSON.stringify(state.reviewed));
+        location.assign("/login?lang="+lang);return;
+      }
+      const result=await response.json();
+      if(!response.ok||!result.ok)throw new Error("Cart unavailable");
+      sessionStorage.removeItem("hansang-pending-cart");
       state.reviewed=null;
+      location.assign("/my-page?lang="+lang);
     } catch {$("plan-receipt").textContent=words.error;submit.disabled=false;}
   });
   (async()=>{
@@ -804,17 +866,18 @@ if (homePhoneSection && "IntersectionObserver" in window) {
 
 /* View navigation: show exactly one storefront section; preserve selected meal plan and chat state. */
 (() => {
+  document.querySelector('#delivery')?.remove(); // Remove the retired view even in an older cached template.
   const views=[...document.querySelectorAll('main>[data-store-view]')];
   if(!views.length)return;
   const registered=new Set(views.map(v=>v.dataset.storeView));
-  const aliases={'support-question':'phone-assistant','meals':'meal-plan','inquiries':'community','spec-guide':'phone-assistant','recommend':'meal-plan','main':'home'};
+  const aliases={'weekly-menu':'meal-plan','delivery':'home','support-question':'phone-assistant','meals':'meal-plan','inquiries':'community','spec-guide':'phone-assistant','recommend':'meal-plan','main':'home'};
   function selectedView(){const hash=location.hash.slice(1);return registered.has(hash)?hash:aliases[hash]||'home';}
   function showPage(){
     const page=selectedView();
     document.body.dataset.activeStoreView=page;
     for(const view of views)view.hidden=view.dataset.storeView!==page;
     for(const link of document.querySelectorAll('[data-store-nav]')){if(link.dataset.storeNav===page)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
-    for(const link of document.querySelectorAll('.header-actions .language a'))link.href='/?lang='+link.lang+(page==='home'?'':'#'+page);
+    for(const link of document.querySelectorAll('.header-inner .language a'))link.href='/?lang='+link.lang+(page==='home'?'':'#'+page);
     if(location.hash==='#support-question') {
       requestAnimationFrame(()=>document.getElementById('support-question')?.focus({preventScroll:true}));
     }
@@ -884,26 +947,12 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
   const desc=document.querySelector("#home .hero-description");
   if(!desc)return;
   const en=document.documentElement.lang==="en";
-  const lines=en?["Even when dining alone,","KRW 10,000 per meal","Give yourself","the gift of a healthy meal!"]:["혼밥도 외롭지 않게","한 끼 10,000원","건강식을 자신에게","선물하세요!"];
+  const lines=en?["Even when dining alone,","KRW 10,000 per day","Give yourself","the gift of a healthy meal!"]:["혼밥도 외롭지 않게","하루 10,000원","건강식을 자신에게","선물하세요!"];
   desc.classList.add("hero-gift-message");
   desc.replaceChildren(...lines.map((line,i)=>{const span=document.createElement("span");span.textContent=line;span.className="hero-gift-line"+(i===1?" hero-gift-price":"")+(i===3?" hero-gift-final":"");return span;}));
 })();
 
-/* Recipient address entry leads to the existing login screen; preview never stores addresses. */
-(() => {
-  const desc=document.querySelector("#home .hero-description");
-  if(!desc)return;
-  const en=document.documentElement.lang==="en";
-  const form=document.createElement("form");form.id="hero-recipient-address";form.className="hero-recipient-address";form.autocomplete="off";
-  const label=document.createElement("label");label.htmlFor="recipient-address";label.textContent=en?"Enter the recipient's delivery address":"이 음식을 받으실 분의 주소를 입력하세요";
-  const row=document.createElement("div");row.className="recipient-address-row";
-  const input=document.createElement("input");input.id="recipient-address";input.type="text";input.required=true;input.maxLength=250;input.autocomplete="off";input.placeholder=en?"Recipient's address":"배송받을 주소 입력";input.setAttribute("aria-describedby","recipient-address-note");
-  const btn=document.createElement("button");btn.type="submit";btn.textContent=en?"Log in →":"로그인 →";
-  const note=document.createElement("small");note.id="recipient-address-note";note.textContent=en?"Your address is not saved yet.":"주소는 아직 저장되지 않아요.";
-  row.append(input,btn);form.append(label,row,note);desc.after(form);
-  form.addEventListener("submit",event=>{event.preventDefault();if(!input.value.trim()){input.setCustomValidity(en?"Enter an address.":"주소를 입력해 주세요.");input.reportValidity();return;}input.value="";location.assign("/login?lang="+(en?"en":"ko"));});
-  input.addEventListener("input",()=>input.setCustomValidity(""));
-})();
+
 
 /* A friendly, clickable speech bubble for the home mascot. */
 (() => {
@@ -916,3 +965,30 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
   bubble.addEventListener("click",()=>{if(!helper.open)robot.click();document.getElementById("support-question")?.focus();});
   slot.prepend(bubble);
 })();
+
+/* Header registration link, also for the currently cached template. */
+(() => {
+  const menu=document.querySelector(".account-menu");if(!menu)return;
+  menu.querySelector(".nav-guest")?.remove();
+  if(menu.querySelector(".nav-signup"))return;
+  const login=menu.querySelector(".nav-login");if(!login)return;
+  const en=document.documentElement.lang==="en";
+  const signup=document.createElement("a");signup.className="nav-signup";signup.href="/signup?lang="+(en?"en":"ko");signup.textContent=en?"Sign up":"회원가입";login.after(signup);
+})();
+
+/* Setup selectors are temporarily hidden; explain only the visible controls. */
+{const intro=document.querySelector("#meal-plan .plan-intro .section-subtitle");if(intro)intro.textContent=document.documentElement.lang==="en"?"Browse the weekly menu and customize your meals.":"일주일 식단을 살펴보고 원하는 메뉴로 교체해 보세요.";}
+
+/* Blue highlight on the percentage only. */
+{const value=document.querySelector("#home .hero-benefits>span:nth-child(2) strong");if(value){const raw=value.textContent;const pos=raw.indexOf("10%");if(pos>=0){const blue=document.createElement("span");blue.className="hero-discount-blue";blue.textContent="10%";value.replaceChildren(raw.slice(0,pos),blue,raw.slice(pos+3));}}}
+
+/* Doorstep delivery illustration beside the gift message. */
+(() => {
+  const line=document.querySelector("#home .hero-gift-final");
+  if(!line)return;
+  const badge=document.createElement("span");badge.className="hero-door-delivery";
+  badge.innerHTML='<svg viewBox="0 0 112 58" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#D96B43" stroke-linecap="round" stroke-width="3"><path d="M3 20h22M8 30h13M2 40h25"/></g><rect x="26" y="10" width="53" height="36" rx="7" fill="#F4CD38" stroke="#244a35" stroke-width="1.7"/><path d="M79 18h13l13 13v15H77V18Z" fill="#327948" stroke="#244a35" stroke-width="1.7" stroke-linejoin="round"/><path d="M83 22h8l8 10H83Z" fill="#f6faff"/><path d="M28 45h76" stroke="#244a35" stroke-width="2" stroke-linecap="round"/><circle cx="43" cy="46" r="8" fill="#263c31"/><circle cx="43" cy="46" r="3.1" fill="#f5f2e8"/><circle cx="91" cy="46" r="8" fill="#263c31"/><circle cx="91" cy="46" r="3.1" fill="#f5f2e8"/><rect x="39" y="21" width="23" height="17" rx="2.5" fill="#fff8e4"/><path d="M50.5 20v18M39 26h23" stroke="#d95537" stroke-width="3.3"/><path d="M50 21q-13-8-8-10 5-2 8 10m1 0q13-8 8-10-5-2-8 10" fill="none" stroke="#d95537" stroke-width="2.5" stroke-linecap="round"/><circle cx="73" cy="15" r="2.5" fill="#fff3ba"/></svg>';
+  const label=document.createElement("span");label.textContent=document.documentElement.lang==="en"?"Free delivery":"배송비 무료";badge.append(label);line.append(badge);
+})();
+
+{const label=document.querySelector("#home .hero-benefits>span:nth-child(3) small");if(label)label.textContent=document.documentElement.lang==="en"?"Free delivery":"전 상품 무료배송";}
