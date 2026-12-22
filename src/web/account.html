@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="$locale">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$heading · $brand</title>
+  <link rel="stylesheet" href="/web-assets/store.css">
+  <script src="/web-assets/account.js?v=2" defer></script>
+</head>
+<body>
+  <header class="header"><div class="wrap account-header">
+    <a class="brand" href="$home"><svg class="lemon-logo" viewBox="0 0 72 56" aria-hidden="true" focusable="false"><path d="M10 31C7 24 11 15 20 9s23-7 35 1l8 2-2 8c6 13-3 26-15 31-11 5-24 3-32-3l-8-3 3-8z" fill="#F4CD38"/><path d="M43 9C47 1 58 0 65 4c-4 8-11 12-22 5z" fill="#327948"/><path d="M16 28c0-6 4-11 9-14" fill="none" stroke="#FFF4AF" stroke-width="4" stroke-linecap="round"/></svg> <span class="brand-word">$brand<small>HANSANG</small></span></a>
+    <nav class="language" aria-label="$language_label">
+      <a href="$path?lang=ko" lang="ko"$ko_current>한국어</a>
+      <a href="$path?lang=en" lang="en"$en_current>English</a>
+    </nav>
+  </div></header>
+  <main class="wrap account-main">
+    <h1>$heading</h1>
+    <p>$notice</p>
+    $content
+    <nav class="account-nav" aria-label="$menu_label">
+      <a href="/signup?lang=$locale">$signup</a>
+      <a href="/login?lang=$locale">$login</a><a href="/?lang=$locale#meal-plan">$guest_login</a>
+      <a href="/my-page?lang=$locale">$my_page</a>
+      <a href="/admin?lang=$locale">$admin_page</a>
+    </nav>
+  </main>
+</body>
+</html>

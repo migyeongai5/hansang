@@ -1,0 +1,135 @@
+from fastapi import FastAPI, HTTPException
+from src.api.db_api import RecordNotFound
+from src.app.errors import record_not_found
+from src.model.ItemModel import ItemModel, MealPlanModel, MealPlanRequestPreviewModel
+import src.db.item as item
+
+app = FastAPI()
+app.add_exception_handler(RecordNotFound, record_not_found)
+
+# CRUD API SERVER 개발
+
+@app.get("/get/{item_id}")
+def item_get(item_id: str):
+    result = item.get_item(item_id)
+    return result
+
+@app.get("/getall")
+def item_getall():
+    result = item.list_items()
+    return result
+
+@app.post("/create")
+def item_create(item_model: ItemModel):
+    result = item.create_item(item_model.name, item_model.price, item_model.rate)
+    return result
+
+# 아이템 수정 (PUT)
+@app.put("/modify/{item_id}")
+def item_modify(item_id: str, item_model: ItemModel):
+    result = item.update_item(item_id, item_model.name, item_model.price, item_model.rate)
+    return result
+
+# 아이템 삭제 (DELETE)
+@app.delete("/delete/{item_id}")
+def item_delete(item_id: str):
+    result = item.delete_item(item_id)
+    return result
+
+# One-person meal kits are design concepts; never treat them as verified product specs.
+from datetime import datetime, timedelta, timezone
+from collections import Counter
+from typing import Literal
+from uuid import uuid4
+
+MEAL_PRICE_KRW = 10000
+SLOTS = ("breakfast","lunch","dinner")
+SLOT_LABELS = {"ko":{"breakfast":"아침","lunch":"점심","dinner":"저녁"},"en":{"breakfast":"Breakfast","lunch":"Lunch","dinner":"Dinner"}}
+DISCOUNTS = {7:5,30:20}
+# Menu concepts, reference imagery only.
+PLAN_CATALOG = (
+ ("pumpkin-porridge","porridge","단호박죽·삶은 달걀·사과","Pumpkin porridge, egg and apple"),
+ ("oats-yogurt",None,"오트밀·플레인 요거트·견과","Oats, plain yogurt and nuts"),
+ ("abalone-porridge","porridge","전복죽·데친 채소","Abalone porridge and vegetables"),
+ ("egg-rice",None,"잡곡밥·채소 달걀찜·김","Multigrain rice, steamed egg and seaweed"),
+ ("sandwich",None,"통밀 달걀 샌드위치·과일","Wholegrain egg sandwich and fruit"),
+ ("tofu-porridge","porridge","두부 채소죽·바나나","Tofu vegetable porridge and banana"),
+ ("rice-ball",None,"현미 주먹밥·달걀·토마토","Brown rice balls, egg and tomatoes"),
+ ("bibimbap-bowl","bibimbap","나물 비빔밥·두부","Vegetable bibimbap and tofu"),
+ ("chicken-bowl",None,"닭가슴살 채소덮밥·양배추","Chicken vegetable rice bowl and cabbage"),
+ ("tofu-roll","tofu-gimbap","유부채소 김밥·두부 샐러드","Tofu gimbap and salad"),
+ ("abalone-rice","abalone-rice","전복 버섯 영양밥·채소","Abalone mushroom rice and vegetables"),
+ ("salmon-rice",None,"연어구이·현미밥·브로콜리","Salmon, brown rice and broccoli"),
+ ("japchae-tofu","japchae","채소 잡채·두부·잡곡밥","Japchae, tofu and multigrain rice"),
+ ("lentil-rice",None,"렌틸콩 채소 카레·현미밥","Lentil vegetable curry and brown rice"),
+ ("soft-tofu","sundubu","순두부찌개·현미밥·나물","Soft tofu stew, brown rice and greens"),
+ ("mackerel",None,"고등어구이·잡곡밥·무나물","Mackerel, multigrain rice and radish"),
+ ("soybean-stew","doenjang","된장찌개·잡곡밥·채소","Soybean stew, multigrain rice and vegetables"),
+ ("perilla-mushroom","perilla-soup","버섯 들깨탕·현미밥·두부","Perilla mushroom soup, brown rice and tofu"),
+ ("chicken-soup",None,"닭고기 채소국·잡곡밥","Chicken vegetable soup and multigrain rice"),
+ ("fishcake-soup","fishcake-soup","어묵 채소탕·잡곡밥","Fish cake vegetable soup and multigrain rice"),
+ ("seafood-pancake","pajeon","해물 파전·채소·잡곡밥","Seafood pancake, vegetables and multigrain rice"),
+)
+INDEX={x[0]:x for x in PLAN_CATALOG}
+BREAKFAST=[x[0] for x in PLAN_CATALOG[:7]]
+MAINS=[x[0] for x in PLAN_CATALOG[7:]]
+SEQUENCES={"variety":MAINS,"rice":MAINS[3:7]+MAINS[:3]+MAINS[7:],"soup":MAINS[7:]+MAINS[:7]}
+DEFAULT_SLOTS={1:["dinner"],2:["lunch","dinner"],3:list(SLOTS)}
+
+def product(mid,lang):
+    _,pic,ko,en=INDEX[mid]
+    index=list(INDEX).index(mid)
+    sheet=("hansang-breakfast-grid.png" if index<7 else "hansang-lunch-grid.png" if index<16 else "hansang-dinner-grid.png")
+    tile=index if index<7 else index-7 if index<16 else index-16
+    return {"id":mid,"name":ko if lang=="ko" else en,"image":"/web-assets/"+sheet,"image_tile":tile,
+            "servings":1,"slots":["breakfast"] if mid in BREAKFAST else ["lunch","dinner"]}
+
+@app.get("/meal-plan/catalog")
+def meal_plan_catalog(lang: Literal["ko","en"]="ko"):
+    return {"menus":[product(x[0],lang) for x in PLAN_CATALOG],"meal_price_krw":MEAL_PRICE_KRW,"discounts":DISCOUNTS,"available_days":[7,30],"preview_only":True}
+
+def build_meal_plan(model):
+    today=datetime.now(timezone(timedelta(hours=9))).date()
+    start=model.start_date or today+timedelta(days=1)
+    if start<=today or start>today+timedelta(days=365):raise HTTPException(422,"Choose a future date within one year")
+    count=model.meals_per_day
+    slots=model.meal_slots if model.meal_slots is not None else DEFAULT_SLOTS[count]
+    if len(slots)!=count or slots!=[s for s in SLOTS if s in slots]:raise HTTPException(422,"Choose distinct meal times")
+    seq=SEQUENCES[model.style]
+    ids=model.menu_ids
+    if ids is None:
+        ids=[BREAKFAST[(day+day//7)%7] if slot=="breakfast" else seq[(day+(7+2*(day//14) if slot=="dinner" else 0))%14] for day in range(model.days) for slot in slots]
+    if len(ids)!=model.days*count or any(mid not in INDEX or slots[i%count] not in product(mid,model.lang)["slots"] for i,mid in enumerate(ids)):raise HTTPException(422,"Select a valid menu for each meal")
+    meals=[{"day":i//count+1,"slot":slots[i%count],"slot_label":SLOT_LABELS[model.lang][slots[i%count]],"date":(start+timedelta(days=i//count)).isoformat(),**product(mid,model.lang)} for i,mid in enumerate(ids)]
+    batches=[]
+    for offset in range(0,model.days,7):
+        end=min(offset+7,model.days);group=meals[offset*count:end*count];qty=Counter(x["id"] for x in group)
+        batches.append({"batch":len(batches)+1,"delivery_date":group[0]["date"],"day_from":offset+1,"day_to":end,"kits":len(group),"packing_list":[{**product(mid,model.lang),"quantity":n} for mid,n in qty.items()]})
+    subtotal=model.days*count*MEAL_PRICE_KRW; discount=DISCOUNTS[model.days]; saving=subtotal*discount//100
+    return {"version":2,"days":model.days,"meals_per_day":count,"meal_slots":slots,"meal_count":len(meals),"style":model.style,"start_date":start.isoformat(),
+            "meal_price_krw":MEAL_PRICE_KRW,"daily_price_krw":count*MEAL_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"total_price_krw":subtotal-saving,
+            "currency":"KRW","shipping_fee_krw":0 if model.days==30 else None,"preview_only":True,"menu_ids":ids,"meals":meals,"delivery_batches":batches}
+
+@app.post("/meal-plan/preview")
+def meal_plan_preview(model: MealPlanModel):
+    """Generate a 1/2/3-meal daily plan, period discount and packing preview."""
+    return build_meal_plan(model)
+
+@app.post("/meal-plan/request-preview")
+def meal_plan_request_preview(model: MealPlanRequestPreviewModel):
+    """Return a test-only packing/request preview. Never write an order, collect payment or schedule shipping."""
+    if not model.confirmed:
+        raise HTTPException(400, "Please confirm the preview first.")
+    if model.menu_ids is None:
+        raise HTTPException(422, "Confirm the selected menus first.")
+    return {**build_meal_plan(model), "reference": "DEMO-" + uuid4().hex[:12].upper(),
+            "recorded": False, "delivery_confirmed": False}
+
+from src.model.AiChatModel import SupportQuestionModel
+@app.post("/meal-plan/support")
+def plan_support(model:SupportQuestionModel):
+    if model.lang=="ko":
+        answer="한 끼 정상가 10,000원. 하루 1·2·3끼 중 선택하세요. 7일 5% 할인: 66,500원/133,000원/199,500원. 30일 20% 할인: 240,000원/480,000원/720,000원. 메인에서 아침·점심·저녁을 교체하고 희망 배송일을 선택할 수 있습니다. 30일 플랜은 무료배송, 7일 플랜은 배송비 별도입니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
+    else:
+        answer="KRW 10,000 per meal. Choose 1, 2 or 3 meals per day. Weekly 5% off: 66,500/133,000/199,500 KRW. Monthly 20% off: 240,000/480,000/720,000 KRW. Customize meals and proposed delivery dates. Monthly delivery is free; weekly shipping is quoted separately. Nutrition, allergens and actual delivery require confirmation. Demo only."
+    return {"answer":answer,"offer_wholesale":False,"saved":False}

@@ -1,0 +1,189 @@
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import MagicMock, patch
+
+from fastapi.testclient import TestClient
+
+from src.app.main import app
+
+
+class CrudResponseTests(TestCase):
+    def test_missing_records_and_database_failures_have_distinct_responses(self):
+        client = TestClient(app, raise_server_exceptions=False)
+        resources = {
+            "board": {"title": "제목", "content": "본문"},
+            "item": {"name": "이름", "price": 1000, "rate": 1},
+        }
+        operations = (
+            ("GET", "get", "select"),
+            ("PUT", "modify", "update"),
+            ("DELETE", "delete", "delete"),
+        )
+        for resource, payload in resources.items():
+            for method, action, operation in operations:
+                with self.subTest(resource=resource, method=method):
+                    db = MagicMock()
+                    execute = getattr(db.table.return_value, operation).return_value.eq.return_value.execute
+                    request_args = {"json": payload} if method == "PUT" else {}
+                    path = f"/{resource}/{action}/missing"
+                    with patch(f"src.db.{resource}.get_client", return_value=db):
+                        execute.return_value = SimpleNamespace(data=[])
+                        self.assertEqual(client.request(method, path, **request_args).status_code, 404)
+                        execute.side_effect = RuntimeError("database offline")
+                        self.assertEqual(client.request(method, path, **request_args).status_code, 500)
+
+class SpecAndCategoryTests(TestCase):
+    """No real Supabase/LLM access; fixture values are fictional test markers."""
+
+    def setUp(self):
+        self.client = TestClient(app, raise_server_exceptions=False)
+
+    def test_spec_only_returns_verified_requested_facts(self):
+        record = {"id": "fixture", "spec": {
+            "verified": True, "source": "FICTIONAL TEST SOURCE",
+            "allergens": {"en": "FIXTURE_ALLERGEN", "ko": "FIXTURE_KO"},
+            "microwave": {"en": "FIXTURE_MICROWAVE"},
+        }}
+        with patch("src.app.aichat_app.item.get_product_spec", return_value=record), patch("src.app.aichat_app.ask_llm") as llm:
+            response = self.client.post("/aichat/spec", json={"product_id": "fixture", "question": "Allergens and microwave cooking?", "lang":"en"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["status"], "verified")
+            self.assertIn("FIXTURE_ALLERGEN", response.json()["answer"])
+            self.assertIn("FIXTURE_MICROWAVE", response.json()["answer"])
+            self.assertEqual(response.json()["source"], "FICTIONAL TEST SOURCE")
+            llm.assert_not_called()
+            response = self.client.post("/aichat/spec", json={"product_id":"fixture", "question":"customs", "lang":"en"})
+            self.assertEqual(response.json()["status"], "unverified")
+            self.assertIsNone(response.json()["source"])
+
+    def test_missing_unverified_or_failed_specs(self):
+        payload = {"product_id":"fixture","question":"microwave","lang":"en"}
+        for record in (None, {"spec":{"verified":False,"source":"fixture","microwave":{"en":"DO NOT SHOW"}}}):
+            with patch("src.app.aichat_app.item.get_product_spec", return_value=record):
+                response = self.client.post("/aichat/spec", json=payload)
+                self.assertEqual(response.json()["status"], "unverified")
+                self.assertNotIn("DO NOT SHOW", response.text)
+        with patch("src.app.aichat_app.item.get_product_spec", side_effect=RuntimeError):
+            self.assertEqual(self.client.post("/aichat/spec",json=payload).status_code,503)
+
+    def test_products_lookup_exact_id_then_sku(self):
+        db = MagicMock()
+        eq = db.table.return_value.select.return_value.eq.return_value.limit.return_value.execute
+        contains = db.table.return_value.select.return_value.contains.return_value.limit.return_value.execute
+        eq.return_value = SimpleNamespace(data=[])
+        contains.return_value = SimpleNamespace(data=[{"id":"fixture","name":"Fixture","spec":{"sku":"fixture-sku"}}])
+        from src.db.item import get_product_spec
+        with patch("src.db.item.get_client",return_value=db):
+            self.assertEqual(get_product_spec("fixture-sku")["id"],"fixture")
+        db.table.return_value.select.return_value.contains.assert_called_once_with("spec",{"sku":"fixture-sku"})
+
+    def test_category_route_validates_and_filters(self):
+        db = MagicMock()
+        execute = db.table.return_value.select.return_value.eq.return_value.order.return_value.limit.return_value.execute
+        execute.return_value = SimpleNamespace(data=[
+            {"id":"notice-1","title":"Fixture notice","content":"Test","category":"NOTICE"},
+            {"id":"review-2","title":"Not selected","content":"Test","category":"REVIEW"},
+            {"id":"legacy","title":"Legacy","content":"Test","category":None},
+        ])
+        with patch("src.db.board.get_client",return_value=db):
+            response = self.client.get("/board/category/NOTICE")
+            self.assertEqual(response.status_code,200)
+            self.assertEqual([r["id"] for r in response.json()],["notice-1"])
+            self.assertEqual(self.client.get("/board/category/INVALID").status_code,422)
+
+    def test_category_optional_for_existing_post_clients(self):
+        with patch("src.app.board_app.board.create_board",return_value={"id":"fixture"}) as create:
+            self.assertEqual(self.client.post("/board/create",json={"title":"Test","content":"Fixture"}).status_code,200)
+            create.assert_called_with("Test","Fixture",None)
+            self.assertEqual(self.client.post("/board/create",json={"title":"Test","content":"Fixture","category":"RECIPE"}).status_code,200)
+            create.assert_called_with("Test","Fixture","RECIPE")
+            self.assertEqual(self.client.post("/board/create",json={"title":"Test","content":"Fixture","category":"BAD"}).status_code,422)
+
+class FirstLineSupportTests(TestCase):
+    def setUp(self):
+        self.client = TestClient(app, raise_server_exceptions=False)
+
+    def test_all_twelve_catalog_products_and_support_never_write_orders(self):
+        from src.app.aichat_app import _HANSANG_SKUS
+        from src.app.web import MEALS
+        self.assertEqual(_HANSANG_SKUS, {meal[0] for meal in MEALS})
+        self.assertEqual(len(_HANSANG_SKUS), 12)
+        with patch("src.app.aichat_app.item.get_product_spec", return_value=None), patch("src.app.aichat_app.aichat.create_wholesale_inquiry") as insert:
+            for sku in sorted(_HANSANG_SKUS):
+                result = self.client.post("/aichat/support", json={"product_id":sku,"question":"MOQ?","audience":"buyer","lang":"en"})
+                self.assertEqual(result.status_code, 200)
+                self.assertFalse(result.json()["saved"])
+                self.assertTrue(result.json()["offer_wholesale"])
+                self.assertIn("Needs confirmation", result.json()["facts"]["moq"])
+            insert.assert_not_called()
+
+    def test_verified_facts_and_missing_spec(self):
+        fixture={"spec":{"verified":True,"source":"FICTIONAL TEST","storage_temperature_c":-20,"meat_excluded":True,"base_type":"SEAFOOD","box_units":8,"moq_boxes":20}}
+        with patch("src.app.aichat_app.item.get_product_spec",return_value=fixture):
+            response=self.client.post("/aichat/support",json={"product_id":"gimbap","question":"Carton size and MOQ?","audience":"buyer","lang":"en"})
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.json()["facts"]["box_units"],"8 units/carton")
+            self.assertEqual(response.json()["facts"]["moq"],"20 cartons")
+            self.assertEqual(response.json()["source"],"FICTIONAL TEST")
+        fixture["spec"]["verified"]=False
+        with patch("src.app.aichat_app.item.get_product_spec",return_value=fixture):
+            response=self.client.post("/aichat/support",json={"product_id":"gimbap","question":"Storage","lang":"en"})
+            self.assertFalse(response.json()["verified"])
+            self.assertNotIn("20 cartons", response.json()["answer"])
+            self.assertIn("-18", response.json()["facts"]["storage_temperature"])
+        with patch("src.app.aichat_app.item.get_product_spec",side_effect=RuntimeError):
+            response=self.client.post("/aichat/support",json={"product_id":"gimbap","question":"Storage","lang":"ko"})
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.json()["spec_status"],"unavailable")
+
+    def test_wholesale_is_explicit_disabled_by_default_and_safe_when_enabled(self):
+        from uuid import uuid4
+        payload={"request_id":str(uuid4()),"product_id":"gimbap","requested_boxes":25,"destination_country":"Test country","company_name":"Test company","business_email":"buyer@example.invalid","confirmed":False}
+        with patch.dict("os.environ",{"WHOLESALE_REQUESTS_ENABLED":"false"}),patch("src.app.aichat_app.aichat.create_wholesale_inquiry") as insert:
+            self.assertEqual(self.client.post("/aichat/wholesale",json=payload).status_code,422)
+            payload["confirmed"]=True
+            self.assertEqual(self.client.post("/aichat/wholesale",json=payload).status_code,503)
+            insert.assert_not_called()
+        with patch.dict("os.environ",{"WHOLESALE_REQUESTS_ENABLED":"true"}),patch("src.app.aichat_app.aichat.create_wholesale_inquiry",return_value="recorded") as insert:
+            response=self.client.post("/aichat/wholesale",json=payload)
+            self.assertEqual(response.status_code,200)
+            record=insert.call_args.args[0]
+            self.assertEqual(record["order_type"],"WHOLESALE")
+            self.assertEqual(record["status"],"REQUESTED")
+            self.assertEqual(record["requested_boxes"],25)
+            self.assertNotIn(payload["business_email"],response.text)
+            insert.return_value="already_recorded"
+            self.assertTrue(self.client.post("/aichat/wholesale",json=payload).json()["duplicate"])
+            insert.side_effect=RuntimeError
+            self.assertEqual(self.client.post("/aichat/wholesale",json=payload).status_code,503)
+
+
+class MealPlanPreviewTests(TestCase):
+    def test_all_six_prices(self):
+        client=TestClient(app)
+        for days,discount in ((7,5),(30,20)):
+            for count in (1,2,3):
+                result=client.post("/item/meal-plan/preview",json={"days":days,"meals_per_day":count})
+                self.assertEqual(result.status_code,200)
+                plan=result.json()
+                self.assertEqual(plan["meal_count"],days*count)
+                self.assertEqual(plan["total_price_krw"],days*count*10000*(100-discount)//100)
+                self.assertEqual([b["kits"] for b in plan["delivery_batches"]],[7*count] if days==7 else [7*count]*4+[2*count])
+    def test_90_meals_and_preview(self):
+        client=TestClient(app);p=client.post("/item/meal-plan/preview",json={"days":30,"meals_per_day":3}).json()
+        ids=p["menu_ids"];ids[87]="rice-ball"
+        data={"days":30,"meals_per_day":3,"menu_ids":ids,"confirmed":True}
+        result=client.post("/item/meal-plan/request-preview",json=data)
+        self.assertEqual(result.status_code,200);receipt=result.json()
+        self.assertEqual(receipt["total_price_krw"],720000);self.assertEqual(receipt["menu_ids"][87],"rice-ball");self.assertFalse(receipt["recorded"])
+        self.assertEqual(client.post("/item/meal-plan/request-preview",json={**data,"confirmed":False}).status_code,400)
+    def test_invalid(self):
+        client=TestClient(app)
+        for data in ({"days":8},{"days":7,"meals_per_day":4},{"days":7,"meals_per_day":2,"meal_slots":["dinner","dinner"]},{"days":7,"menu_ids":["pumpkin-porridge"]*21},{"days":7,"start_date":"2000-01-01"}):
+            self.assertEqual(client.post("/item/meal-plan/preview",json=data).status_code,422)
+    def test_locales_and_support(self):
+        client=TestClient(app)
+        for lang in ("ko","en"):
+            self.assertEqual(len(client.get("/item/meal-plan/catalog",params={"lang":lang}).json()["menus"]),21)
+            for url in ("/","/admin","/my-page","/docs"):self.assertEqual(client.get(url,params={"lang":lang}).status_code,200)
+            self.assertIn("720,000",client.post("/item/meal-plan/support",json={"product_id":"bibimbap","question":"price","lang":lang}).json()["answer"])
