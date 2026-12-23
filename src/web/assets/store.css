@@ -945,7 +945,7 @@ main.wrap>section.home-discovery[data-store-view]{min-height:0;margin:30px auto;
 #my-design .design-public{max-width:780px;margin:0 auto;padding:clamp(20px,4vw,32px)}#my-design .taste-bot{display:flex;align-items:center;gap:10px;color:#235d3b;font-size:1.15rem}#my-design .taste-bot img{object-fit:contain}#my-design .taste-conversation{max-height:390px}#my-design .taste-step .order-button{width:auto}#my-design .design-actions{justify-content:flex-end}#my-design .taste-step .design-options{margin:8px 0}.nav-design-feature[data-store-nav][aria-current="page"]::after{bottom:auto;left:auto;right:auto}
 
 /* Bright yellow chat bubble with black lettering. */
-.hero-robot-speech{background:#FEE500;color:#171717;border-color:#E2C800;box-shadow:0 4px 10px #a18b191a}.hero-robot-speech::after{background:#FEE500;border-right-color:#E2C800;border-bottom-color:#E2C800}.hero-robot-speech:hover,.hero-robot-speech:focus-visible,.hero-robot-speech:hover::after,.hero-robot-speech:focus-visible::after{background:#FFD91D;color:#171717}
+.hero-robot-speech{background:#def1e7;color:#171717;border-color:#d3e9dd;box-shadow:0 4px 10px #304f3010}.hero-robot-speech::after{background:#def1e7;border-right-color:#d3e9dd;border-bottom-color:#d3e9dd}.hero-robot-speech:hover,.hero-robot-speech:focus-visible,.hero-robot-speech:hover::after,.hero-robot-speech:focus-visible::after{background:#d0eadd;color:#171717}
 
 /* Simplify the meal-kit shopping page: preference design is a separate view. Keep underlying plan state available for preview/cart. */
 #meal-plan #diet-designer,#meal-plan .build-mode-panel,#meal-plan .plan-steps,#meal-plan .plan-period,#meal-plan .plan-builder>.plan-controls,#meal-plan.custom-build .plan-builder>.plan-controls{display:none!important}#meal-plan #plan-status.plan-ready{display:none!important}#meal-plan .menu-picker-button{display:inline-flex;align-items:center;justify-content:center;background:#fff7e7;border:1px solid #d6b778;border-radius:7px;color:#744915;padding:6px 9px;font-size:.75rem;font-weight:750;cursor:pointer;margin-top:4px}
@@ -1078,11 +1078,8 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 /* Raise the home mascot and speech bubble together. */
 #home .hero-robot-slot{transform:translateY(-22px)}@media(max-width:900px){#home .hero-robot-slot{transform:translateY(-12px)}}@media(max-width:760px){#home .hero-robot-slot{transform:translateY(-7px)}}
 
-/* Festive tree above the home mascot, kept noninteractive. */
-#home .hero-robot-slot{position:relative}#home .hero-holiday-tree{display:block;position:absolute;top:-117px;left:50%;transform:translateX(-50%);width:104px;height:120px;pointer-events:none;filter:drop-shadow(0 4px 7px #52422324);z-index:1}#home .hero-holiday-tree svg{width:100%;height:100%;overflow:visible;display:block}@media(max-width:900px){#home .hero-holiday-tree{top:-96px;width:84px;height:98px}}@media(max-width:760px){#home .hero-holiday-tree{position:static;transform:none;top:auto;left:auto;width:55px;height:64px;margin:0 auto 2px}}
+#home .hero-robot-slot{position:relative}
 
-/* Warm, staggered Christmas tree twinkle. */
-@media(prefers-reduced-motion:no-preference){#home .hero-holiday-tree g[fill="#fff0aa"] circle{animation:hs-tree-twinkle 2.7s ease-in-out infinite;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 1px #ffcf54)}#home .hero-holiday-tree g[fill="#fff0aa"] circle:nth-child(2n){animation-delay:-.9s}#home .hero-holiday-tree g[fill="#fff0aa"] circle:nth-child(3n){animation-delay:-1.8s}#home .hero-holiday-tree g[fill="url(#hs-tree-gold)"] circle{animation:hs-tree-gold-glow 3.6s ease-in-out infinite}#home .hero-holiday-tree g[fill="url(#hs-tree-gold)"] circle:nth-child(2n){animation-delay:-1.8s}@keyframes hs-tree-twinkle{0%,100%{opacity:.7;transform:scale(.85);filter:drop-shadow(0 0 0px #ffee88)}45%,65%{opacity:1;transform:scale(1.45);filter:drop-shadow(0 0 3px #fff1a2) drop-shadow(0 0 5px #ffc64a)}}@keyframes hs-tree-gold-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22) drop-shadow(0 0 2px #ffe6a0)}}}
 
 /* Warm reference palette for the three home pricing cards. */
 #home .hero-benefits>span:nth-child(1){background:#ffeba6;border-color:#f3dfa0}
