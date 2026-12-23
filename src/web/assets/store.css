@@ -1056,3 +1056,6 @@ main.wrap>section.home-discovery[data-store-view]{margin:28px auto;padding:16px 
 .hansang-mascot-badge{width:16%;top:18.4%}
 
 #home .hero-category{color:#966b16;font-size:clamp(.88rem,1.2vw,1rem);font-weight:850;letter-spacing:.1em}
+
+/* Narrow-screen meal list: one meal per row, including landscape phones. */
+@media(max-width:1100px){#meal-plan .plan-day-meals{grid-template-columns:minmax(0,1fr);}}
