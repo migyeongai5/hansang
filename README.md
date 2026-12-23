@@ -145,3 +145,14 @@ Supabase REST 점검 결과(2026-12-23): item·board·aichat HTTP 200. order·me
 - /admin: 비회원 로그인 이동, 일반회원 403, 관리자 전용 상품·게시판 CRUD와 회원 수 카드. 실제 관리자 계정은 별도 승인 후 지정.
 - 기존 item/board 기본 필드 200. item.spec 및 board.category는 각각 400(42703, 컬럼 없음), order와 meal_plan_request는 404. 원격 SQL과 실제 데이터 변경 없음.
 - 관리자 상품 DB와 고객 식단 카탈로그는 아직 분리되어 있으며 주문·결제·배송은 미연결. 관리자 테스트 포함 18개 통과.
+
+## 2026-12-24 관리자 Supabase 연동
+- 관리자 상품 등록·수정에서 `item.spec`(JSON 객체, 선택), 게시판에서 `board.category`(NOTICE/REVIEW/RECIPE, 선택) 저장 지원.
+- 관리자 화면은 서버를 호출하며 Supabase 비밀 키는 브라우저에 노출하지 않음.
+- ymk는 현재 로컬 SQLite 관리자. Supabase Auth 회원 이전, 고객용 식단 카탈로그와 주문·결제·배송 연동은 별도 작업.
+
+## 2026-12-24 고객 식단 및 테스트 주문 연동
+- Supabase item에 기존 21개 식단 등록. 관리자 공개 여부·식사 시간대·한/영 메뉴명 관리. 고객 식단 API는 HANSANG_DB_CATALOG_ENABLED=true일 때 공개 상태·10,000원 상품만 조회.
+- HANSANG_CLOUD_ENABLED=true에서 이메일 기반 Supabase Auth 로그인, hansang_profiles의 장바구니/취향, hansang_orders의 미결제 테스트 주문 저장 및 소유자/관리자 조회. 주문 수량과 10,000원 단가는 서버에서 재계산. 실제 결제와 배송 없음.
+- 기존 회원은 SQLite에 보존. Auth 회원과 역할을 자동 이전하지 않음. Render에서 새 Supabase URL/secret key/publishable key 설정, sql/schema.sql 마지막 HANSANG CLOUD CHECKOUT 블록만 SQL Editor에서 실행, Auth 관리자 이메일 및 프로필 확인 후 클라우드 플래그 활성화.
+- sql/schema.sql의 과거 수출용/할인 주문 블록은 실행하지 않음.

@@ -503,3 +503,14 @@ FastAPI 진입점에 홈(`/`), AI 채팅(`/chat`), 게시판(`/boards`), 아이�
 - 2026-12-23: 사용자 가격 정책 변경: 모든 1인분 밀키트 개당 10,000원 고정, 수량 할인 폐지, 무료배송 유지. 홈/식단/장바구니/상담 및 자동 테스트 반영. 기존 원격 DB 스키마 미실행.
 
 - 2026-12-23: 관리자페이지 활성화(인증 세션 관리자만). 기존 Supabase 상품/게시판 CRUD와 회원 수 대시보드 구현. 상품 spec 및 게시판 category 컬럼 부재 확인, 주문 테이블은 API 404. 기존 DB 값과 회원 권한은 변경하지 않으며 실제 주문/결제/배송은 준비 중으로 표시.
+
+## 2026-12-24 관리자 Supabase 연동
+- 관리자 상품 등록·수정에서 `item.spec`(JSON 객체, 선택), 게시판에서 `board.category`(NOTICE/REVIEW/RECIPE, 선택) 저장 지원.
+- 관리자 화면은 서버를 호출하며 Supabase 비밀 키는 브라우저에 노출하지 않음.
+- ymk는 현재 로컬 SQLite 관리자. Supabase Auth 회원 이전, 고객용 식단 카탈로그와 주문·결제·배송 연동은 별도 작업.
+
+## 2026-12-24 고객 식단 및 테스트 주문 연동
+- Supabase item에 기존 21개 식단 등록. 관리자 공개 여부·식사 시간대·한/영 메뉴명 관리. 고객 식단 API는 HANSANG_DB_CATALOG_ENABLED=true일 때 공개 상태·10,000원 상품만 조회.
+- HANSANG_CLOUD_ENABLED=true에서 이메일 기반 Supabase Auth 로그인, hansang_profiles의 장바구니/취향, hansang_orders의 미결제 테스트 주문 저장 및 소유자/관리자 조회. 주문 수량과 10,000원 단가는 서버에서 재계산. 실제 결제와 배송 없음.
+- 기존 회원은 SQLite에 보존. Auth 회원과 역할을 자동 이전하지 않음. Render에서 새 Supabase URL/secret key/publishable key 설정, sql/schema.sql 마지막 HANSANG CLOUD CHECKOUT 블록만 SQL Editor에서 실행, Auth 관리자 이메일 및 프로필 확인 후 클라우드 플래그 활성화.
+- sql/schema.sql의 과거 수출용/할인 주문 블록은 실행하지 않음.

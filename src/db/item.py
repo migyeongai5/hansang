@@ -14,7 +14,7 @@ def get_item(item_id):
         raise Exception("조회시 오류")
     return first_record(rows)
 
-def create_item(name, price, rate):
+def create_item(name, price, rate, spec=None):
     ""
     now = get_now_kst()
     record = {
@@ -25,6 +25,8 @@ def create_item(name, price, rate):
         "created_at": now,
         "updated_at": now
     }
+    if spec is not None:
+        record["spec"] = spec
     try:
         result = get_client().table("item").insert(record).execute().data
     except:
@@ -39,7 +41,7 @@ def list_items():
         raise Exception("조회시 오류")
     return rows
 
-def update_item(item_id, name, price, rate):
+def update_item(item_id, name, price, rate, spec=None):
     ""
     record = {
         "name": name,
@@ -47,6 +49,8 @@ def update_item(item_id, name, price, rate):
         "rate": rate,
         "updated_at": get_now_kst()  # <-- 수정 시 현재 한국 시간 자동 입력!
     }
+    if spec is not None:
+        record["spec"] = spec
     try:
         rows = get_client().table("item").update(record).eq("id", item_id).execute().data
     except:

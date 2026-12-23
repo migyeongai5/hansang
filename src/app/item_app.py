@@ -21,13 +21,13 @@ def item_getall():
 
 @app.post("/create", dependencies=[Depends(require_admin)])
 def item_create(item_model: ItemModel):
-    result = item.create_item(item_model.name, item_model.price, item_model.rate)
+    result = item.create_item(item_model.name, item_model.price, item_model.rate, item_model.spec)
     return result
 
 # 아이템 수정 (PUT)
 @app.put("/modify/{item_id}", dependencies=[Depends(require_admin)])
 def item_modify(item_id: str, item_model: ItemModel):
-    result = item.update_item(item_id, item_model.name, item_model.price, item_model.rate)
+    result = item.update_item(item_id, item_model.name, item_model.price, item_model.rate, item_model.spec)
     return result
 
 # 아이템 삭제 (DELETE)
@@ -39,6 +39,7 @@ def item_delete(item_id: str):
 # One-person meal kits are design concepts; never treat them as verified product specs.
 from datetime import datetime, timedelta, timezone
 from collections import Counter
+import os
 from typing import Literal
 from uuid import uuid4
 
@@ -86,9 +87,36 @@ def product(mid,lang):
     return {"id":mid,"name":ko if lang=="ko" else en,"image":"/web-assets/"+sheet,"image_tile":tile,
             "servings":1,"slots":["breakfast"] if mid in BREAKFAST else ["lunch","dinner"]}
 
+def db_catalog_enabled():
+    return os.getenv("HANSANG_DB_CATALOG_ENABLED", "").lower() == "true"
+
+
+def load_plan_catalog(lang):
+    if not db_catalog_enabled():
+        return [product(x[0], lang) for x in PLAN_CATALOG]
+    try:
+        rows=item.get_client().table("item").select("id,name,price,spec").contains("spec", {"hansang_meal": True}).order("id").execute().data
+    except Exception:
+        raise HTTPException(503, "Meal catalog unavailable") from None
+    menus=[]
+    for row in rows:
+        spec=row.get("spec") or {}
+        slots=spec.get("slots")
+        if spec.get("active") is not True or row.get("price") != UNIT_PRICE_KRW or not isinstance(slots,list) or not slots:
+            continue
+        if any(x not in SLOTS for x in slots) or not isinstance(row.get("name"),str) or not row["name"].strip():
+            continue
+        mid=row["id"]
+        base=product(mid,lang) if mid in INDEX else {"id":mid,"image":None,"image_tile":None,"servings":1}
+        english=spec.get("name_en")
+        menus.append({**base,"name":english if lang=="en" and isinstance(english,str) and english.strip() else row["name"],"slots":[x for x in SLOTS if x in slots]})
+    # Existing menu images use the old sequence; names and availability come from the DB.
+    return sorted(menus,key=lambda m:(list(INDEX).index(m["id"]) if m["id"] in INDEX else len(INDEX),m["id"]))
+
+
 @app.get("/meal-plan/catalog")
 def meal_plan_catalog(lang: Literal["ko","en"]="ko"):
-    return {"menus":[product(x[0],lang) for x in PLAN_CATALOG],"unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"discounts":DISCOUNTS,"available_days":[7],"preview_only":True}
+    return {"menus":load_plan_catalog(lang),"unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"discounts":DISCOUNTS,"available_days":[7],"preview_only":True}
 
 def build_meal_plan(model):
     today=datetime.now(timezone(timedelta(hours=9))).date()
@@ -97,12 +125,18 @@ def build_meal_plan(model):
     count=model.meals_per_day
     slots=model.meal_slots if model.meal_slots is not None else DEFAULT_SLOTS[count]
     if len(slots)!=count or slots!=[s for s in SLOTS if s in slots]:raise HTTPException(422,"Choose distinct meal times")
-    seq=SEQUENCES[model.style]
+    catalog={m["id"]:m for m in load_plan_catalog(model.lang)}
+    pools={slot:[mid for mid,m in catalog.items() if slot in m["slots"]] for slot in slots}
+    if any(not pool for pool in pools.values()):
+        raise HTTPException(409,"No available menus for the selected meal time")
+    for slot,pool in pools.items():
+        preferred=BREAKFAST if slot=="breakfast" else SEQUENCES[model.style]
+        pools[slot]=[mid for mid in preferred if mid in pool]+[mid for mid in pool if mid not in preferred]
     ids=model.menu_ids
     if ids is None:
-        ids=[BREAKFAST[(day+day//7)%7] if slot=="breakfast" else seq[(day+(7+2*(day//14) if slot=="dinner" else 0))%14] for day in range(model.days) for slot in slots]
-    if len(ids)!=model.days*count or any(mid not in INDEX or slots[i%count] not in product(mid,model.lang)["slots"] for i,mid in enumerate(ids)):raise HTTPException(422,"Select a valid menu for each meal")
-    meals=[{"day":i//count+1,"slot":slots[i%count],"slot_label":SLOT_LABELS[model.lang][slots[i%count]],"date":(start+timedelta(days=i//count)).isoformat(),**product(mid,model.lang)} for i,mid in enumerate(ids)]
+        ids=[pools[slot][(day+(7 if slot=="dinner" else 0))%len(pools[slot])] for day in range(model.days) for slot in slots]
+    if len(ids)!=model.days*count or any(mid not in catalog or slots[i%count] not in catalog[mid]["slots"] for i,mid in enumerate(ids)):raise HTTPException(422,"Select a valid available menu for each meal")
+    meals=[{"day":i//count+1,"slot":slots[i%count],"slot_label":SLOT_LABELS[model.lang][slots[i%count]],"date":(start+timedelta(days=i//count)).isoformat(),**catalog[mid]} for i,mid in enumerate(ids)]
     indices=model.selected_indices if model.selected_indices is not None else list(range(len(meals)))
     if not indices or len(set(indices))!=len(indices) or any(i<0 or i>=len(meals) for i in indices):
         raise HTTPException(422,"Choose valid, distinct meals")
@@ -112,7 +146,7 @@ def build_meal_plan(model):
         end=min(offset+7,model.days);group=[m for m in selected if offset<m["day"]<=end]
         if not group:continue
         qty=Counter(x["id"] for x in group)
-        batches.append({"batch":len(batches)+1,"delivery_date":group[0]["date"],"day_from":offset+1,"day_to":end,"kits":len(group),"packing_list":[{**product(mid,model.lang),"quantity":n} for mid,n in qty.items()]})
+        batches.append({"batch":len(batches)+1,"delivery_date":group[0]["date"],"day_from":offset+1,"day_to":end,"kits":len(group),"packing_list":[{**catalog[mid],"quantity":n} for mid,n in qty.items()]})
     subtotal=len(selected)*UNIT_PRICE_KRW; discount=0; saving=0
     return {"version":4,"days":model.days,"meals_per_day":count,"meal_slots":slots,"meal_count":len(selected),"style":model.style,"start_date":start.isoformat(),
             "unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"total_price_krw":subtotal-saving,

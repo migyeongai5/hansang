@@ -245,6 +245,24 @@ class ApiPermissionTests(TestCase):
             self.assertEqual(client.get("/item/getall").status_code, 200)
             read.assert_called_once()
 
+    def test_admin_saves_product_spec_and_board_category(self):
+        client = TestClient(app)
+        spec = {"servings": 1, "ingredients": ["test"]}
+        with patch("src.app.web.current_member", return_value={"role": "admin"}):
+            for method, suffix in (("POST", "create"), ("PUT", "modify/fixture")):
+                item_call = "create_item" if method == "POST" else "update_item"
+                board_call = "create_board" if method == "POST" else "update_board"
+                with patch("src.app.item_app.item." + item_call, return_value={"id": "fixture"}) as write:
+                    response = client.request(method, "/item/" + suffix, json={"name": "Fixture", "price": 10000, "rate": 1, "spec": spec})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(write.call_args.args[-1], spec)
+                with patch("src.app.board_app.board." + board_call, return_value={"id": "fixture"}) as write:
+                    response = client.request(method, "/board/" + suffix, json={"title": "Fixture", "content": "Test", "category": "NOTICE"})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(write.call_args.args[-1], "NOTICE")
+            self.assertEqual(client.post("/item/create", json={"name": "Fixture", "price": 10000, "rate": 1, "spec": []}).status_code, 422)
+            self.assertEqual(client.post("/board/create", json={"title": "Fixture", "content": "Test", "category": "INVALID"}).status_code, 422)
+
     def test_legacy_chat_never_reads_or_writes_history(self):
         client = TestClient(app)
         with patch("src.app.aichat_app.aichat.list_chat") as history, patch("src.app.aichat_app.aichat.create_chat") as write, patch("src.app.aichat_app.ask_llm") as llm:
@@ -289,3 +307,61 @@ class AdminDashboardTests(TestCase):
                     self.assertIn('href="/admin?lang=ko"',profile.text)
                 else:
                     self.assertNotIn('href="/admin?lang=ko"',client.get("/my-page?lang=ko").text)
+
+class CloudMealAndOrderTests(TestCase):
+    def test_database_meal_catalog_filters_drafts_and_fixed_price(self):
+        from src.app.item_app import load_plan_catalog
+        db=MagicMock()
+        db.table.return_value.select.return_value.contains.return_value.order.return_value.execute.return_value=SimpleNamespace(data=[
+            {"id":"new-menu","name":"Fixture","price":10000,"spec":{"hansang_meal":True,"active":True,"slots":["lunch"],"name_en":"Fixture EN"}},
+            {"id":"draft","name":"Draft","price":10000,"spec":{"active":False,"slots":["lunch"]}},
+            {"id":"wrong-price","name":"Wrong","price":5000,"spec":{"active":True,"slots":["lunch"]}},
+        ])
+        with patch("src.app.item_app.db_catalog_enabled",return_value=True),patch("src.db.item.get_client",return_value=db):
+            self.assertEqual([m["id"] for m in load_plan_catalog("ko")],["new-menu"])
+            self.assertEqual(load_plan_catalog("en")[0]["name"],"Fixture EN")
+            c=TestClient(app)
+            r=c.post("/item/meal-plan/preview",json={"days":7,"meals_per_day":1,"meal_slots":["lunch"]})
+            self.assertEqual(r.status_code,200)
+            self.assertEqual(r.json()["menu_ids"],["new-menu"]*7)
+            self.assertEqual(r.json()["total_price_krw"],70000)
+            self.assertEqual(c.post("/item/meal-plan/preview",json={"days":7,"meals_per_day":1,"meal_slots":["lunch"],"menu_ids":["draft"]*7}).status_code,422)
+
+    def test_order_guards_and_server_computed_snapshot(self):
+        from uuid import uuid4
+        client=TestClient(app)
+        owner=str(uuid4());oid=str(uuid4())
+        draft={"days":7,"meals_per_day":1,"meal_slots":["lunch"],"menu_ids":["bibimbap-bowl"]*7,"selected_indices":[0,2]}
+        preview=client.post("/item/meal-plan/preview",json=draft).json()
+        db=MagicMock()
+        chain=db.table.return_value
+        chain.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value=SimpleNamespace(data=[])
+        chain.insert.return_value.execute.return_value=SimpleNamespace(data=[{"id":oid,"total_price_krw":20000,"status":"TEST_REQUESTED"}])
+        with patch("src.app.web.cloud_enabled",return_value=True),patch("src.app.web.db_catalog_enabled",return_value=True),patch("src.app.web.get_client",return_value=db),patch("src.app.web.stored_cart",return_value=draft),patch("src.app.web.cart_plan",return_value=preview):
+            with patch("src.app.web.current_member",return_value=None):
+                self.assertEqual(client.post("/account/orders",json={"confirmed":True,"request_id":oid}).status_code,401)
+            with patch("src.app.web.current_member",return_value={"id":owner,"role":"member"}):
+                self.assertEqual(client.get("/account/admin/orders").status_code,403)
+                self.assertEqual(client.post("/account/orders",json={"confirmed":False,"request_id":oid}).status_code,400)
+                r=client.post("/account/orders",json={"confirmed":True,"request_id":oid,"customer_id":"other","total_price_krw":1})
+                self.assertEqual(r.status_code,200)
+                self.assertFalse(r.json()["charged"])
+                record=chain.insert.call_args.args[0]
+                self.assertEqual(record["customer_id"],owner)
+                self.assertEqual(record["quantity"],2)
+                self.assertEqual(record["total_price_krw"],20000)
+                self.assertEqual(len(record["meals"]),2)
+                chain.insert.reset_mock()
+                chain.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value=SimpleNamespace(data=[{"id":oid,"total_price_krw":20000,"status":"TEST_REQUESTED"}])
+                self.assertEqual(client.post("/account/orders",json={"confirmed":True,"request_id":oid}).status_code,200)
+                chain.insert.assert_not_called()
+
+    def test_customer_order_list_always_filters_by_verified_member(self):
+        from uuid import uuid4
+        uid=str(uuid4())
+        db=MagicMock()
+        q=db.table.return_value.select.return_value.eq.return_value.order.return_value.limit.return_value.execute
+        q.return_value=SimpleNamespace(data=[])
+        with patch("src.app.web.cloud_enabled",return_value=True),patch("src.app.web.current_member",return_value={"id":uid,"role":"member"}),patch("src.app.web.get_client",return_value=db):
+            self.assertEqual(TestClient(app).get("/account/orders?customer_id=other").status_code,200)
+            db.table.return_value.select.return_value.eq.assert_called_with("customer_id",uid)

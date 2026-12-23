@@ -6,6 +6,10 @@ import re
 import secrets
 import sqlite3
 import time
+import os
+from uuid import UUID
+from src.api.db_api import get_client
+from supabase import create_client
 from contextlib import contextmanager
 from threading import Lock
 from pathlib import Path
@@ -16,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.app.store_locale import COPY, ENGLISH_MEALS
-from src.app.item_app import build_meal_plan
+from src.app.item_app import build_meal_plan, db_catalog_enabled
 from src.model.ItemModel import MealPlanModel
 from pydantic import ValidationError
 from fastapi import HTTPException
@@ -215,7 +219,37 @@ def token_digest(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
+def cloud_enabled():
+    return os.getenv("HANSANG_CLOUD_ENABLED", "").lower() == "true"
+
+
+def auth_client():
+    url=os.getenv("SUPABASE_URL","").strip()
+    key=os.getenv("SUPABASE_PUBLISHABLE_KEY","").strip()
+    if not url or not key:
+        raise RuntimeError("Supabase Auth not configured")
+    return create_client(url,key)
+
+
+def profile_for(uid):
+    rows=get_client().table("hansang_profiles").select("id,username,full_name,address,phone,role").eq("id",uid).limit(1).execute().data
+    return rows[0] if rows else None
+
+
+def cloud_member(request):
+    token=request.cookies.get("hansang_auth","")
+    if not token or len(token)>4096:
+        return None
+    try:
+        user=auth_client().auth.get_user(token).user
+        return profile_for(str(user.id)) if user else None
+    except Exception:
+        return None
+
+
 def current_member(request):
+    if cloud_enabled():
+        return cloud_member(request)
     token = request.cookies.get(SESSION_COOKIE, "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
         return None
@@ -277,11 +311,67 @@ def throttled(request, username):
     return False
 
 
+def cloud_signup(request,data):
+    email=text_field(data,"email").casefold()
+    username=text_field(data,"username").casefold()
+    password=text_field(data,"password",False)
+    name=text_field(data,"full_name")
+    address=text_field(data,"address")
+    phone=text_field(data,"phone")
+    if (not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email) or len(email)>254 or not valid_username(username)
+            or not 10<=len(password)<=128 or not 1<=len(name)<=80 or not 3<=len(address)<=240
+            or not re.fullmatch(r"[0-9+() -]{7,25}",phone) or not 7<=len(re.sub(r"[^0-9]","",phone))<=15 or data.get("consent") is not True):
+        return account_error(400,"이메일과 가입 정보를 확인해 주세요.","Check your email and registration details.")
+    if throttled(request,username):
+        return account_error(429,"잠시 후 다시 시도해 주세요.","Please try again later.")
+    try:
+        auth_client().auth.sign_up({"email":email,"password":password,"options":{"data":{"username":username,"full_name":name,"address":address,"phone":phone}}})
+    except Exception:
+        return account_error(400,"가입 요청을 완료하지 못했습니다. 이메일과 비밀번호를 확인하세요.","Could not complete sign-up. Check your email and password.")
+    return JSONResponse({"ok":True,"confirm_email":True},status_code=201,headers={"Cache-Control":"no-store"})
+
+
+def cloud_login(request,data):
+    email=text_field(data,"email").casefold()
+    password=text_field(data,"password",False)
+    if not email or len(email)>254 or not 1<=len(password)<=128:
+        return account_error(401,"이메일과 비밀번호를 확인하세요.","Check your email and password.")
+    if throttled(request,email):
+        return account_error(429,"잠시 후 다시 시도해 주세요.","Please try again later.")
+    try:
+        result=auth_client().auth.sign_in_with_password({"email":email,"password":password})
+        if not result.user or not result.session:
+            raise ValueError()
+        uid=str(result.user.id)
+        profile=profile_for(uid)
+        if profile is None:
+            # Auth metadata is untrusted; never derive an administrator role from it.
+            m=result.user.user_metadata or {}
+            username=text_field(m,"username").casefold()
+            name=text_field(m,"full_name")
+            address=text_field(m,"address")
+            phone=text_field(m,"phone")
+            if not valid_username(username) or not 1<=len(name)<=80 or not 3<=len(address)<=240 or not re.fullmatch(r"[0-9+() -]{7,25}",phone):
+                return account_error(409,"회원 프로필 등록이 필요합니다.","A member profile must be registered.")
+            get_client().table("hansang_profiles").insert({"id":uid,"username":username,"full_name":name,"address":address,"phone":phone,"role":"member"}).execute()
+            profile=profile_for(uid)
+        if not profile:
+            raise ValueError()
+        response=JSONResponse({"ok":True,"role":profile["role"]},headers={"Cache-Control":"no-store"})
+        response.set_cookie("hansang_auth",result.session.access_token,max_age=min(int(result.session.expires_in or 3600),3600),httponly=True,samesite="strict",secure=request.url.scheme=="https",path="/")
+        response.delete_cookie(SESSION_COOKIE,path="/")
+        return response
+    except Exception:
+        return account_error(401,"로그인하지 못했습니다. 이메일 인증 또는 회원 정보를 확인해 주세요.","Sign-in failed. Check your email verification and profile.")
+
+
 @router.post("/account/signup")
 async def signup_member(request: Request):
     data = await account_payload(request)
     if data is None:
         return account_error(400, "잘못된 요청입니다.", "Invalid request.")
+    if cloud_enabled():
+        return cloud_signup(request,data)
     username = text_field(data, "username").casefold()
     password = text_field(data, "password", False)
     name = text_field(data, "full_name")
@@ -311,6 +401,8 @@ async def login_member(request: Request):
     data = await account_payload(request)
     if data is None:
         return account_error(400, "잘못된 요청입니다.", "Invalid request.")
+    if cloud_enabled():
+        return cloud_login(request,data)
     username = text_field(data,"username").casefold()
     password = text_field(data,"password",False)
     if not valid_username(username) or not 1 <= len(password) <= 128:
@@ -339,6 +431,10 @@ async def login_member(request: Request):
 async def logout_member(request: Request):
     if await account_payload(request) is None:
         return account_error(400, "잘못된 요청입니다.", "Invalid request.")
+    if cloud_enabled():
+        response=cart_response({"ok":True})
+        response.delete_cookie("hansang_auth",path="/",httponly=True,samesite="strict",secure=request.url.scheme=="https")
+        return response
     token = request.cookies.get(SESSION_COOKIE,"")
     if re.fullmatch(r"[A-Za-z0-9_-]{43}",token):
         with member_db() as db:
@@ -356,7 +452,19 @@ def cart_plan(data, lang):
     return build_meal_plan(MealPlanModel.model_validate({**data,"lang":lang}))
 
 
+def profile_json(member_id,field):
+    rows=get_client().table("hansang_profiles").select(field).eq("id",member_id).limit(1).execute().data
+    if not rows: raise HTTPException(401,"Profile unavailable")
+    return rows[0].get(field)
+
+
+def save_profile_json(member_id,field,value):
+    get_client().table("hansang_profiles").update({field:value}).eq("id",member_id).execute()
+
+
 def stored_cart(member_id):
+    if cloud_enabled():
+        return profile_json(member_id,"cart_json")
     with member_db() as db:
         row=db.execute("SELECT plan_json FROM member_carts WHERE member_id=?",(member_id,)).fetchone()
     return json.loads(row["plan_json"]) if row else None
@@ -367,6 +475,8 @@ def get_member_preferences(request: Request):
     member=current_member(request)
     if not member:
         return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    if cloud_enabled():
+        return cart_response({"ok":True,"preferences":profile_json(member["id"],"preference_json")})
     with member_db() as db:
         row=db.execute("SELECT preference_json FROM member_preferences WHERE member_id=?",(member["id"],)).fetchone()
     return cart_response({"ok":True,"preferences":json.loads(row["preference_json"]) if row else None})
@@ -381,6 +491,9 @@ async def save_member_preferences(request: Request):
     if data is None:
         return account_error(400,"잘못된 요청입니다.","Invalid request.")
     if data.get("clear") is True:
+        if cloud_enabled():
+            save_profile_json(member["id"],"preference_json",None)
+            return cart_response({"ok":True,"preferences":None})
         with member_db() as db: db.execute("DELETE FROM member_preferences WHERE member_id=?",(member["id"],))
         return cart_response({"ok":True,"preferences":None})
     goal=data.get("goal"); spice=data.get("spice"); favorites=data.get("favorites"); slots=data.get("slots"); avoid=data.get("avoid")
@@ -390,6 +503,9 @@ async def save_member_preferences(request: Request):
         not isinstance(avoid,str) or len(avoid)>100):
         return account_error(422,"취향 선택을 확인해 주세요.","Please check your preferences.")
     pref={"goal":goal,"spice":spice,"favorites":[x for x in ("korean","meat","fish","vegetable","tofu") if x in favorites],"slots":[x for x in ("breakfast","lunch","dinner") if x in slots],"avoid":avoid.strip()}
+    if cloud_enabled():
+        save_profile_json(member["id"],"preference_json",pref)
+        return cart_response({"ok":True,"preferences":pref})
     with member_db() as db:
         db.execute("INSERT INTO member_preferences(member_id,preference_json,updated_at) VALUES(?,?,?) ON CONFLICT(member_id) DO UPDATE SET preference_json=excluded.preference_json,updated_at=excluded.updated_at",(member["id"],json.dumps(pref,ensure_ascii=False),int(time.time())))
     return cart_response({"ok":True,"preferences":pref})
@@ -424,6 +540,9 @@ async def save_member_cart(request: Request):
     except (ValidationError,HTTPException,ValueError):
         return account_error(422,"식단과 배송 희망일을 다시 선택해 주세요.","Please select your meals and requested date again.")
     saved={k:plan[k] for k in ("days","meals_per_day","meal_slots","style","start_date","menu_ids","selected_indices")}
+    if cloud_enabled():
+        save_profile_json(member["id"],"cart_json",saved)
+        return cart_response({"ok":True,"cart":plan})
     with member_db() as db:
         db.execute("INSERT INTO member_carts(member_id,plan_json,updated_at) VALUES(?,?,?) ON CONFLICT(member_id) DO UPDATE SET plan_json=excluded.plan_json,updated_at=excluded.updated_at",(member["id"],json.dumps(saved),int(time.time())))
     return cart_response({"ok":True,"cart":plan})
@@ -436,6 +555,9 @@ async def remove_member_cart(request: Request):
         return account_error(401,"로그인이 필요합니다.","Please sign in.")
     if await account_payload(request) is None:
         return account_error(400,"잘못된 요청입니다.","Invalid request.")
+    if cloud_enabled():
+        save_profile_json(member["id"],"cart_json",None)
+        return cart_response({"ok":True})
     with member_db() as db:db.execute("DELETE FROM member_carts WHERE member_id=?",(member["id"],))
     return cart_response({"ok":True})
 
@@ -456,6 +578,69 @@ async def checkout_preview(request: Request):
     except (ValidationError,HTTPException):
         return account_error(422,"배송 희망일을 다시 선택해 주세요.","Please select a new requested date.")
     return cart_response({"ok":True,"preview_only":True,"charged":False,"order_created":False,"total_price_krw":plan["total_price_krw"],"shipping_fee_krw":plan["shipping_fee_krw"],"discount_krw":plan["discount_krw"]})
+
+
+@router.get("/account/orders")
+def customer_orders(request: Request):
+    if not cloud_enabled():
+        return cart_response({"ok":True,"enabled":False,"orders":[]})
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    try:
+        rows=get_client().table("hansang_orders").select("id,created_at,status,quantity,total_price_krw,start_date,meals").eq("customer_id",member["id"]).order("created_at",desc=True).limit(100).execute().data
+        return cart_response({"ok":True,"enabled":True,"orders":rows})
+    except Exception:
+        return account_error(503,"주문 DB 연결을 확인해 주세요.","Order database unavailable.")
+
+
+@router.post("/account/orders")
+async def save_order(request: Request):
+    if not cloud_enabled() or not db_catalog_enabled():
+        return account_error(503,"주문 저장은 연동 준비 중입니다.","Order storage is not enabled.")
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    data=await account_payload(request)
+    if not data or data.get("confirmed") is not True:
+        return account_error(400,"테스트 주문 저장을 확인해 주세요.","Confirm test order storage.")
+    try:
+        oid=str(UUID(text_field(data,"request_id")))
+    except ValueError:
+        return account_error(422,"주문번호 오류입니다.","Invalid order reference.")
+    try:
+        db=get_client()
+        existing=db.table("hansang_orders").select("id,total_price_krw,status").eq("id",oid).eq("customer_id",member["id"]).limit(1).execute().data
+        if existing:
+            return cart_response({"ok":True,"order":existing[0],"charged":False})
+        saved=stored_cart(member["id"])
+        if not saved:
+            return account_error(409,"장바구니가 비어 있습니다.","Your cart is empty.")
+        plan=cart_plan(saved,"ko")
+        meals=[{k:m[k] for k in ("id","name","date","slot")} for m in plan["meals"]]
+        record={"id":oid,"customer_id":member["id"],"quantity":len(meals),"total_price_krw":plan["total_price_krw"],"start_date":plan["start_date"],"meals":meals,"status":"TEST_REQUESTED"}
+        rows=db.table("hansang_orders").insert(record).execute().data
+        if len(rows)!=1: raise RuntimeError()
+        # Keep cart for deliberate repeat ordering, but one click/retry uses the same ID.
+        return cart_response({"ok":True,"order":{k:rows[0][k] for k in ("id","total_price_krw","status")},"charged":False})
+    except (ValidationError,HTTPException):
+        return account_error(422,"식단이 변경되었습니다. 장바구니를 다시 구성해 주세요.","Meal availability changed. Rebuild your cart.")
+    except Exception:
+        return account_error(503,"주문 저장을 확인하지 못했습니다. 같은 요청으로 다시 시도하세요.","Could not confirm order storage; retry the same request.")
+
+
+@router.get("/account/admin/orders")
+def admin_orders(request: Request):
+    if not cloud_enabled():
+        return cart_response({"ok":True,"enabled":False,"orders":[]})
+    member=current_member(request)
+    if not member: return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    if member["role"]!="admin": return account_error(403,"관리자 권한이 필요합니다.","Administrator only.")
+    try:
+        rows=get_client().table("hansang_orders").select("id,created_at,status,quantity,total_price_krw,start_date,meals").order("created_at",desc=True).limit(100).execute().data
+        return cart_response({"ok":True,"enabled":True,"orders":rows})
+    except Exception:
+        return account_error(503,"주문 DB 연결을 확인해 주세요.","Order database unavailable.")
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -483,23 +668,29 @@ def account_page(request: Request, lang: str = "ko"):
             content = f'<a href="/my-page?lang={locale}">{escape(copy["my_page"])}</a>{logout}'
             status_code=403
         else:
-            notice = "Manage Hansang test data. Actual checkout and order storage are not connected." if en else "한상 관리자 전용 화면입니다. 실제 주문·결제·배송은 아직 연결하지 않았습니다."
-            with member_db() as db:
-                count=db.execute("SELECT COUNT(*) FROM members WHERE role='member'").fetchone()[0]
+            notice = "Manage Hansang test data. No real payment or delivery." if en else "한상 관리자 전용 화면입니다. 실제 결제·배송은 연결하지 않았습니다."
+            if cloud_enabled():
+                try:
+                    count=get_client().table("hansang_profiles").select("id",count="exact",head=True).eq("role","member").execute().count
+                except Exception: count="—"
+            else:
+                with member_db() as db:
+                    count=db.execute("SELECT COUNT(*) FROM members WHERE role='member'").fetchone()[0]
             label = "Registered members" if en else "가입 회원 수"
             products = "Product records" if en else "등록 상품"
             posts = "Board records" if en else "게시글"
-            pending = "Not connected" if en else "연동 준비 중"
+            pending = ("Test requests" if en else "테스트 주문") if cloud_enabled() else ("Not connected" if en else "연동 준비 중")
             orders = "Orders" if en else "주문 관리"
             content = f'<div id="admin-dashboard"><div class="admin-metrics"><section class="cart-box"><small>{label}</small><strong>{count}</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong class="admin-pending">{pending}</strong></section></div><div class="admin-panels" id="admin-panels"></div></div>' + logout
     elif section == "my_page":
         notice = "Your member profile" if en else "가입하신 회원 정보를 확인할 수 있어요."
         labels = ("Username","Name","Address","Phone") if en else ("아이디","이름","주소","전화번호")
-        content='<section class="cart-box member-profile">'+''.join(f'<p><strong>{label}</strong> {escape(member[key])}</p>' for label,key in zip(labels,("username","full_name","address","phone")))+'</section>'
+        content='<section class="cart-box member-profile">'+''.join(f'<p><strong>{label}</strong> {escape(member[key] or "")}</p>' for label,key in zip(labels,("username","full_name","address","phone")))+'</section>'
         content += f'<section class="cart-box member-profile member-taste" id="member-taste" aria-labelledby="member-taste-title"><h2 id="member-taste-title">{"My meal preferences" if en else "나의 식단 취향"}</h2><p>{"Chat with Hansangbot to register your favorite meals." if en else "한상봇과 대화하며 나에게 맞는 식단 취향을 등록해 보세요."}</p><div id="my-design-panel"><p id="my-design-status" role="status" aria-live="polite"></p></div></section>'
         cart_title="Cart" if en else "장바구니"
         checkout_title="Payment preview" if en else "결제"
         content += f'<section class="cart-box member-cart"><h2>{cart_title}</h2><div id="member-cart" role="status">{"Loading…" if en else "장바구니 불러오는 중…"}</div></section>'
+        content += f'<section class="cart-box member-orders"><h2>{"Order history" if en else "테스트 주문 내역"}</h2><div id="member-orders" role="status"></div></section>'
         content += f'<section class="cart-box member-checkout"><h2>{checkout_title}</h2><div id="member-checkout"><p>{"No actual payment is processed." if en else "실제 결제는 진행되지 않습니다."}</p></div></section>'+logout
         if ADMIN_PAGE_ENABLED and member["role"] == "admin":
             content += f'<p><a class="order-button" href="/admin?lang={locale}">{"Administrator dashboard" if en else "관리자페이지"}</a></p>'
@@ -517,11 +708,17 @@ def account_page(request: Request, lang: str = "ko"):
             ):
                 extra += f'<label>{label}<input name="{key}" type="{kind}" autocomplete="{autocomplete}" maxlength="{maxlen}" required></label>'
             extra += f'<label><input type="checkbox" name="consent" required> {"I understand that test records are saved locally." if en else "테스트 회원정보가 이 컴퓨터에 저장되는 것을 확인했습니다."}</label>'
+        if cloud_enabled():
+            notice = ("Test service. Use test information. Confirm your email before signing in." if en else "실습용 서비스입니다. 테스트 정보를 사용하고 가입 이메일 인증 후 로그인하세요.") if signup else ("Sign in with your verified email." if en else "인증한 이메일로 로그인해 주세요.")
+            extra=extra.replace("I understand that test records are saved locally.","Test records are saved in Supabase.").replace("테스트 회원정보가 이 컴퓨터에 저장되는 것을 확인했습니다.","테스트 회원정보가 Supabase에 저장되는 것을 확인했습니다.")
+        identity = (f'<label>{"Email" if en else "이메일"}<input type="email" name="email" required autocomplete="email" maxlength="254"></label>' if cloud_enabled() else "")
+        if not cloud_enabled() or signup:
+            identity += f'<label>{"Username" if en else "아이디"}<input type="text" name="username" required autocomplete="username" minlength="3" maxlength="32"></label>'
         autocomplete = "new-password" if signup else "current-password"
         minimum = ' minlength="10"' if signup else ""
         content = (
             f'<form class="account-form" method="post" action="/account/{section}" data-endpoint="/account/{section}">'
-            f'<label>{"Username" if en else "아이디"}<input type="text" name="username" required autocomplete="username" minlength="3" maxlength="32"></label>'
+            f'{identity}'
             f'<label>{"Password" if en else "비밀번호"}<input type="password" name="password" required autocomplete="{autocomplete}" maxlength="128"{minimum}></label>'
             f'{extra}<button class="order-button" type="submit">{heading}</button>'
             f'<p id="account-status" role="status" hidden></p></form>'

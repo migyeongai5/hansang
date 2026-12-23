@@ -74,3 +74,31 @@ create table if not exists public.meal_plan_request (
 alter table public.meal_plan_request enable row level security;
 revoke all on table public.meal_plan_request from anon, authenticated;
 -- Do not enable customer/admin access until identity, consent and delivery workflow are verified.
+
+-- 2026-12-24 HANSANG CLOUD CHECKOUT (run ONLY this block on existing Hansang)
+-- Requires the existing hansang_profiles linked to auth.users.
+begin;
+alter table public.hansang_profiles
+    add column if not exists preference_json jsonb,
+    add column if not exists cart_json jsonb;
+create table if not exists public.hansang_orders (
+    id uuid primary key,
+    customer_id uuid not null references public.hansang_profiles(id),
+    quantity integer not null check (quantity between 1 and 21),
+    total_price_krw integer not null check (total_price_krw = quantity * 10000),
+    start_date date not null,
+    meals jsonb not null check (jsonb_typeof(meals) = 'array' and jsonb_array_length(meals) = quantity),
+    status text not null default 'TEST_REQUESTED' check (status = 'TEST_REQUESTED'),
+    created_at timestamptz not null default now()
+);
+create index if not exists hansang_orders_customer_created_idx on public.hansang_orders(customer_id, created_at desc);
+alter table public.hansang_orders enable row level security;
+revoke all on table public.hansang_orders from anon, authenticated;
+grant select, insert on table public.hansang_orders to service_role;
+alter table public.hansang_profiles enable row level security;
+revoke all on table public.hansang_profiles from anon, authenticated;
+grant select on table public.hansang_profiles to authenticated;
+grant select, insert, update on table public.hansang_profiles to service_role;
+commit;
+notify pgrst, 'reload schema';
+-- END HANSANG CLOUD CHECKOUT
