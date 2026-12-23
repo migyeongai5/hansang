@@ -332,3 +332,7 @@ FastAPI 진입점에 홈(`/`), AI 채팅(`/chat`), 게시판(`/boards`), 아이�
 - Temporarily remove administrator menu from store and account pages; keep signup/login/my-page.
 
 - My-page cart: save selected weekly meal plan, view/remove, free-delivery price summary and payment preview; connect from plan review.
+
+- Add nationwide delivery coverage map (Natural Earth public domain country outline), accessible expandable home panel and My Page between cart and checkout. Use regional markers, free delivery messaging, no real address geocoding or external browser requests.
+
+- Home coverage map opens by default so the nationwide delivery area is visible without interaction. Keep My Page unchanged.

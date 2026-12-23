@@ -864,3 +864,26 @@ main.wrap>section[data-store-view].community-section{padding-block:55px;}
 .account-main .account-nav{font-size:.88rem;}
 
 .member-profile,.member-cart,.member-checkout{margin:16px 0;max-width:720px}.member-cart h2,.member-checkout h2{font-size:1.45rem;margin-bottom:12px}.member-cart h3{font-size:1.12rem}.member-cart p,.member-checkout p{margin:8px 0;font-size:.92rem}.member-cart details{margin:12px 0}.member-cart details ul{padding-left:20px;max-height:250px;overflow:auto}.member-cart-actions{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}.member-edit-link{color:#235d3b;font-weight:750;text-decoration:underline}.member-payment-summary{display:grid;grid-template-columns:1fr auto;gap:10px 18px;margin:0 0 18px}.member-payment-summary dd{margin:0;text-align:right;font-weight:700}.member-payment-summary dt:last-of-type,.member-payment-summary dd:last-of-type{border-top:1px solid #c9d5c6;padding-top:10px;color:#235d3b;font-weight:800}.member-checkout .order-button{width:100%}.member-profile p{overflow-wrap:anywhere}
+
+/* Nationwide coverage map: compact until the visitor expands it. */
+html[lang="ko"] .coverage-en,html[lang="en"] .coverage-ko{display:none}
+.delivery-coverage{margin:12px 0 0;border:1px solid #c7d6c4;background:#fffdf6;border-radius:14px;color:#235d3b;max-width:720px}
+.delivery-coverage>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:11px 15px;font-weight:750;font-size:.88rem}
+.delivery-coverage>summary::-webkit-details-marker{display:none}
+.delivery-coverage[open] .coverage-arrow{transform:rotate(180deg)}
+.coverage-panel{display:grid;grid-template-columns:minmax(120px,1fr) minmax(170px,1.2fr);gap:12px;padding:12px;border-top:1px solid #d9e4d7;align-items:center}
+.coverage-map{display:block;width:100%;max-width:290px;height:auto;margin:0 auto}
+.coverage-land{fill:#9acda3;stroke:#477c54;stroke-width:1.1}
+.coverage-pin circle{fill:#235d3b;stroke:#fffdf6;stroke-width:1.6}
+.coverage-pin text{font-size:10px;font-weight:800;text-anchor:middle;fill:#fff}
+.coverage-pin.selected circle{fill:#d96b43;stroke:#fff8df;stroke-width:2.8}
+.coverage-info>strong{font-size:1.08rem;color:#194a2d}
+.coverage-info p{font-size:.8rem;margin:6px 0 10px;line-height:1.5}
+.coverage-regions{display:flex;flex-wrap:wrap;gap:6px}
+.coverage-region{display:inline-flex;align-items:center;gap:5px;background:#edf6e8;color:#234b32;border:1px solid #c6dcc5;border-radius:999px;padding:6px 9px;font-size:.76rem;cursor:pointer;font-weight:650}
+.coverage-region b{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#235d3b;color:#fff;font-size:.65rem}
+.coverage-region[aria-pressed="true"]{border-color:#d96b43;background:#fff0e5;color:#934222}
+.coverage-status{background:#e7f1de;padding:8px;border-radius:7px;font-weight:750}
+.coverage-visual small,.coverage-info>small{display:block;font-size:.66rem;color:#657368;line-height:1.45;text-align:center}
+.account-main>.delivery-coverage{margin:16px 0}.account-main .coverage-panel{max-width:680px}
+@media(max-width:490px){.coverage-panel{grid-template-columns:1fr}.coverage-map{max-width:200px}.coverage-info>small{text-align:left}}

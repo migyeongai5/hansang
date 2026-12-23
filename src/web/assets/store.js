@@ -992,3 +992,15 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
 })();
 
 {const label=document.querySelector("#home .hero-benefits>span:nth-child(3) small");if(label)label.textContent=document.documentElement.lang==="en"?"Free delivery":"전 상품 무료배송";}
+
+// Local nationwide delivery coverage illustration; no address or third-party request.
+for(const panel of document.querySelectorAll(".delivery-coverage")){
+ const status=panel.querySelector(".coverage-status");
+ panel.querySelectorAll(".coverage-region").forEach(btn=>btn.addEventListener("click",()=>{
+  const index=btn.dataset.coverageIndex;
+  panel.querySelectorAll(".coverage-region").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+  panel.querySelectorAll(".coverage-pin").forEach(p=>p.classList.toggle("selected",p.dataset.coveragePin===index));
+  const en=document.documentElement.lang==="en";
+  status.textContent=en?btn.dataset.coverageEn+" · free delivery planned":btn.dataset.coverageKo+" · 무료배송 예정";
+ }));
+}
