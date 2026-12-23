@@ -967,3 +967,84 @@ main.wrap>section.home-discovery[data-store-view]{min-height:0;margin:30px auto;
 
 /* Larger Hansang header brand */
 .header .brand .meal-kit-logo{width:70px;height:auto;flex:0 0 auto}.header .brand .brand-word{font-size:2.55rem;line-height:1.02}.header .brand .brand-word small.hansang-rainbow{font-size:.9rem;letter-spacing:.085em}@media(max-width:760px){.header .brand .meal-kit-logo{width:54px;height:auto}.header .brand .brand-word{font-size:2.15rem}.header .brand .brand-word small.hansang-rainbow{font-size:.76rem}}
+
+/* Hansang unified visual system: warm ivory, deep green, sage and selective golden accents. */
+:root{--ink:#203529;--green:#235d3b;--muted:#536557;--line:#dce2d6;--hansang-paper:#faf8f2;--hansang-surface:#fffdf8;--hansang-sage:#edf3e7;--hansang-radius:18px;background:var(--hansang-paper)}
+body{background:var(--hansang-paper)}
+.header{background:var(--hansang-surface);border-bottom:1px solid var(--line)}
+.header-inner{width:min(calc(100% - 48px),1320px);min-height:88px;padding-block:9px;gap:12px 22px}
+.header .brand{gap:8px}
+.header .language{border-color:#b7c8b3;background:#f9fbf5}
+.header .language a[aria-current]{background:var(--green)}
+.header-inner .main-menu{gap:clamp(12px,1.4vw,22px)}
+.main-menu a[data-store-nav]{font-size:clamp(.86rem,1.2vw,.99rem);padding-block:15px}
+.main-menu a[data-store-nav][aria-current="page"]::after{bottom:4px}
+.main-menu a.nav-design-feature[data-store-nav]{padding:11px 19px;color:#a83e24;border-color:#dc946d;min-height:44px;min-width:120px}
+.main-menu a.nav-design-feature[data-store-nav]:hover{color:#fff}
+.account-menu .nav-login{border-radius:999px;padding:9px 15px}
+.account-menu{gap:12px;justify-content:flex-end}
+.account-header{width:min(calc(100% - 48px),1248px);min-height:88px;gap:20px;padding-block:9px}
+@media(min-width:1181px){.header-inner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}.header-inner .main-menu{min-width:0;justify-content:center}.header-actions{margin-left:0}.header-inner .header-left{min-width:0}}
+@media(min-width:761px) and (max-width:1180px){.header-inner .main-menu{justify-content:center;gap:20px}.header-inner .header-left{flex:1}.header-inner .header-actions{margin-left:auto}}
+main.wrap>section[data-store-view]:not(.hero-editorial){width:min(calc(100% - 48px),1248px)}
+#home.hero-editorial{width:min(calc(100% - 48px),1248px);margin:24px auto 0;min-height:0;border-radius:24px;border:1px solid var(--line);background:#f8f3e7;box-shadow:0 8px 26px #435b3810;grid-template-columns:minmax(0,.46fr) minmax(0,.54fr);overflow:hidden}
+#home.hero-editorial .hero-copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.60fr);grid-template-rows:auto auto auto auto auto;align-content:center;align-items:center;gap:11px 14px;padding:clamp(22px,3vw,42px);justify-items:start}
+#home .hero-category{grid-column:1/-1;grid-row:1;margin:0;color:#3e7250;font-size:.8rem;letter-spacing:.13em}
+#home .home-map-shortcut{grid-column:1/-1;grid-row:2;margin:0;font-size:.85rem;max-width:100%;gap:8px;padding:6px 10px}
+#home .hero-title-robot-row{display:contents}
+#home .hero-title-robot-row h1#hero-title{grid-column:1;grid-row:3;align-self:end;font-size:clamp(1.8rem,3vw,2.65rem);line-height:1.18;margin:15px 0 3px;letter-spacing:-.045em;color:#203b2a}
+#home .hero-robot-slot{grid-column:2;grid-row:3/5;align-self:center;justify-self:center;min-height:0;min-width:0;width:100%;max-width:185px;display:grid;gap:6px;place-content:center}
+#home .hero-robot-speech{max-width:170px;font-size:clamp(.72rem,.88vw,.84rem);border-radius:13px;padding:7px 8px}
+#home .helper-launcher.robot-beside-title img{width:clamp(112px,12vw,170px);height:auto;aspect-ratio:1}
+#home .helper-launcher.robot-beside-title>span{padding:5px 10px}
+#home .hero-description.hero-gift-message{grid-column:1;grid-row:4;align-self:start;margin:0;font-size:clamp(.99rem,1.42vw,1.18rem);line-height:1.55}
+#home .hero-gift-final{gap:5px}
+#home .hero-door-delivery{font-size:clamp(.8rem,1vw,.94rem);gap:4px}
+#home .hero-door-delivery svg{width:clamp(54px,5vw,78px)}
+#home .hero-benefits{grid-column:1/-1;grid-row:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:12px 0 0;align-self:end;padding-top:13px;border-top:1px solid #d8dbc8}
+#home .hero-benefits>span{min-width:0;gap:4px;padding:8px 7px;border:1px solid #e8e2d4;border-radius:11px;background:#fffdf7;justify-items:start}
+#home .hero-benefits strong{font-size:clamp(.86rem,1.35vw,1.17rem);white-space:nowrap;letter-spacing:-.04em}
+#home .hero-benefits small{font-size:clamp(.62rem,.85vw,.78rem);line-height:1.35;word-break:keep-all}
+#home .hero-benefits>span:nth-child(n+2) strong{padding:2px 4px;border-radius:5px}
+#home .hero-weekly-art{min-width:0;background:var(--hansang-sage);padding:clamp(18px,2.5vw,34px)}
+#home .hero-weekly{max-width:100%}
+#home .hero-weekly-kicker{color:#53735a;letter-spacing:.13em}
+#home .hero-weekly h2{color:var(--green);font-size:clamp(1.35rem,1.9vw,1.85rem);margin-bottom:12px}
+#home .hero-weekly-card.feature-meal{border-radius:var(--hansang-radius);background:#244b35;box-shadow:0 5px 17px #33543b27}
+#home .hero-weekly-card .feature-meal-copy{padding:13px 17px}
+#home .hero-weekly-controls{margin-top:12px}
+#home .hero-weekly-controls button{border-radius:9px;border-color:#a6bda4;min-height:35px}
+#home .hero-weekly-controls .hero-weekly-day[aria-current=true]{background:var(--green);border-color:var(--green)}
+main.wrap>section.home-discovery[data-store-view]{margin:28px auto;padding:16px 0}
+.discovery-heading h2,#my-design h2,#meal-plan #plan-title,.community-section h1,.account-main h1{color:var(--green);letter-spacing:-.045em}
+.discovery-heading p{line-height:1.55}
+.seoul-layout{gap:16px}
+.seoul-map-wrap,.seoul-branch-card,.seoul-kakao-map-panel,.age-chart,.inquiry-panel,.account-form,.design-recommendations,.plan-builder{border-color:var(--line);border-radius:var(--hansang-radius);box-shadow:0 3px 12px #304f3009}
+.seoul-map-wrap{background:var(--hansang-sage)}
+.seoul-branch-card,.seoul-kakao-map-panel,.age-chart,.inquiry-panel,.account-form,.design-recommendations,.plan-builder{background:var(--hansang-surface)}
+.seoul-kakao{background:#fee500;border-radius:11px;color:#292715}
+.seoul-kakao:hover{background:#f5d828}
+.seoul-branch-card .button,.chart-plan-link,.order-button{background:var(--green);border-radius:11px}
+#meal-plan .plan-day{background:#f1f5eb;border-color:#dbe5d6;border-radius:14px;padding:12px}
+#meal-plan .plan-meal{background:#fffdf8;border-color:#dce2d6;border-radius:12px;padding:10px}
+#meal-plan .plan-meal.meal-selected{background:#edf6e7;border-color:#6d986f}
+#meal-plan .menu-picker-button{border-color:#d9c8a0;background:#fff8e9;border-radius:9px}
+.design-search-stage{padding-top:clamp(40px,8vh,96px)}
+.design-search-form{border-color:#cbd9c9;box-shadow:0 6px 23px #224e3010}
+.design-rec-card{border-color:#dce2d6;border-radius:14px}
+.account-main .account-form{box-shadow:0 5px 18px #294b2b0b}
+.account-form input:not([type="checkbox"]){border-color:#bfcdbd;background:#fff;border-radius:10px}
+.storefront-footer,.account-company-footer{border-top:1px solid var(--line)}
+@media(max-width:900px){#home.hero-editorial{grid-template-columns:1fr}#home.hero-editorial .hero-copy{grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);padding:26px}#home .hero-title-robot-row h1#hero-title{font-size:clamp(1.85rem,4vw,2.6rem)}#home .hero-weekly-art{padding:22px}#home .hero-benefits strong{font-size:clamp(1rem,2.1vw,1.3rem)}#home .hero-benefits small{font-size:.8rem}}
+@media(max-width:760px){.header-inner,.account-header{width:calc(100% - 28px);gap:8px 11px}.header-inner .header-left{gap:9px;flex-wrap:wrap}.header .brand .meal-kit-logo{width:54px}.header .brand .brand-word{font-size:2.1rem}.header .brand .brand-word small.hansang-rainbow{font-size:.74rem}.header-inner .main-menu{justify-content:flex-start;gap:13px;min-width:0}.main-menu a[data-store-nav]{font-size:.86rem;padding-block:9px}.main-menu a.nav-design-feature[data-store-nav]{padding:8px 12px;min-width:100px;min-height:38px}.account-menu .nav-login{padding:6px 11px}main.wrap>section[data-store-view]:not(.hero-editorial){width:calc(100% - 28px)}#home.hero-editorial{width:calc(100% - 28px);margin-top:14px;border-radius:18px}#home.hero-editorial .hero-copy{padding:18px 15px;gap:9px 10px;grid-template-columns:minmax(0,1fr) minmax(85px,.65fr)}#home .hero-title-robot-row h1#hero-title{font-size:clamp(1.5rem,5.6vw,2.1rem);margin-top:6px}#home .hero-description.hero-gift-message{font-size:.95rem}#home .hero-benefits{gap:5px;margin-top:8px;padding-top:10px}#home .hero-benefits>span{padding:7px 4px}#home .hero-benefits strong{font-size:clamp(.78rem,3.4vw,1.05rem)}#home .hero-benefits small{font-size:.64rem}#home .hero-robot-slot{max-width:142px}#home .helper-launcher.robot-beside-title img{width:clamp(92px,29vw,135px)}#home .hero-robot-speech{font-size:.68rem}#home .hero-weekly-art{padding:16px 12px 18px}#home .hero-weekly-card .feature-meal-copy{padding:11px 13px}#home .hero-weekly-controls button{min-height:32px}main.wrap>section.home-discovery[data-store-view]{margin:18px auto;padding:12px 0}.seoul-layout{gap:12px}.design-search-stage{padding-top:42px}}
+@media(prefers-reduced-motion:reduce){.hero-weekly-card,.nav-design-feature,.nav-design-feature::after{animation:none!important}}
+
+/* Christmas trim for the signature My Design shortcut. */
+.nav-design-feature,.main-menu a.nav-design-feature[data-store-nav]{border:2px solid transparent;background:linear-gradient(130deg,#fffaf0,#fff0df) padding-box,repeating-linear-gradient(130deg,#286444 0 13px,#c63f39 13px 26px) border-box;color:#a83b2b;box-shadow:0 3px 13px #a4572335}
+.nav-design-feature:hover,.nav-design-feature:focus-visible,.main-menu a.nav-design-feature[data-store-nav]:hover{background:linear-gradient(130deg,#235d3b,#30734a) padding-box,repeating-linear-gradient(130deg,#286444 0 13px,#c63f39 13px 26px) border-box;color:#fff}
+.nav-design-feature::after{border-radius:inherit}
+
+.header .brand .brand-word{color:#78a34d}.main-menu a.nav-design-feature[data-store-nav]{border-width:3px;font-size:1.04rem;min-width:132px}@media(max-width:760px){.main-menu a.nav-design-feature[data-store-nav]{font-size:.9rem;min-width:108px}}
+
+/* Compact company footer, slightly larger lettering */
+.storefront-footer{padding:14px 24px;margin-top:32px;gap:20px;align-items:center}.storefront-footer .brand .brand-word{font-size:1.85rem;line-height:1.04}.storefront-footer .brand .brand-word small.hansang-rainbow{font-size:.74rem}.storefront-footer .meal-kit-logo{width:62px;height:auto}.company-info{gap:5px}.company-info p{font-size:.94rem;line-height:1.5}.company-info strong{font-size:1.08rem}.account-company-footer{padding:14px 12px;margin-top:24px}@media(max-width:760px){.storefront-footer{padding:13px 14px;gap:9px;align-items:center}.company-info p{font-size:.86rem}.company-info strong{font-size:1rem}.storefront-footer .brand .brand-word{font-size:1.65rem}.storefront-footer .meal-kit-logo{width:53px}}

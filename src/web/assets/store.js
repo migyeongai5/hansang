@@ -1062,7 +1062,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   function place(){
     scheduled=false;
     const home=(!document.body.dataset.activeStoreView||document.body.dataset.activeStoreView==='home');
-    const dock=home&&row.getBoundingClientRect().bottom>100;
+    const dock=home&&title.getBoundingClientRect().bottom>100;
     robot.classList.remove('robot-under-login');robot.classList.toggle('robot-beside-title',dock);
     robot.style.removeProperty('left');robot.style.removeProperty('top');
     if(dock&&robot.parentElement!==slot)slot.append(robot);
