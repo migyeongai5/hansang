@@ -1193,12 +1193,12 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
  const select=document.querySelector("#seoul-district-select"),map=document.querySelector(".seoul-district-map");if(!select||!map)return;
  const en=document.documentElement.lang==="en",name=document.querySelector("#seoul-branch-name"),status=document.querySelector("#seoul-branch-status"),kakao=document.querySelector("#seoul-kakao-link"),plan=document.querySelector("#seoul-plan-link"),regionNote=document.querySelector("#build-region-note");
  for(const opt of select.options)opt.textContent=en?opt.dataset.en:opt.dataset.ko;
- const paths=[...map.querySelectorAll(".seoul-district")];
+ const paths=[...map.querySelectorAll(".seoul-district.branch-enabled")];
  function choose(code){
-  select.value=code;const opt=select.selectedOptions[0];if(!opt)return;
+  if(![...select.options].some(o=>o.value===code))return;select.value=code;const opt=select.selectedOptions[0];if(!opt)return;
   paths.forEach(p=>{p.classList.toggle("selected",p.dataset.district===code);p.setAttribute("aria-pressed",String(p.dataset.district===code));});
   const ko=opt.dataset.ko,local=en?opt.dataset.en:ko;
-  name.textContent=code?(en?"Hansang "+local+" · candidate location":"한상 "+local+" 지점 후보"):(en?"Proposed Hansang location":"한상 지점 후보 지역");
+  name.textContent=code?(en?"Hansang "+local+" · planned":"한상 "+local.replace(/구$/u,"")+"점 (예정)"):(en?"Four planned Hansang locations":"서울 한상 지점 4곳 (예정)");
   status.textContent=code?(en?"Actual branch address not confirmed.":"실제 지점 주소는 아직 확정되지 않았습니다."):(en?"Choose a district.":"지역을 선택해 주세요.");
   kakao.href="https://map.kakao.com/link/search/"+encodeURIComponent(code?"서울 "+ko:"서울특별시");
   const large=document.querySelector("#seoul-kakao-large");if(large)large.href=kakao.href;
