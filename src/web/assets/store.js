@@ -169,6 +169,11 @@ const copyStatus = document.querySelector("#copy-status");
 const openHelper = document.querySelector("#open-helper");
 const languageControl = document.querySelector("#helper-language");
 const helperTranslations = JSON.parse(helper.dataset.translations);
+helperTranslations.ko.helper_support_greeting="안녕하세요! 한상봇이에요. 무엇을 도와드릴까요? 😊";
+helperTranslations.en.helper_support_greeting="Hello! I am Hansangbot. How can I help you? 😊";
+helperTranslations.ko.helper_intro="문의 유형을 선택하거나 궁금한 내용을 직접 입력해 주세요.";
+helperTranslations.en.helper_intro="Choose an inquiry category or type your own question.";
+helper.querySelector('[data-helper-text="helper_intro"]').textContent=helperTranslations[helper.lang==="en"?"en":"ko"].helper_intro;
 let exportEntries = [];
 
 const phoneDock = document.querySelector("#phone-support-dock");
@@ -509,7 +514,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
   const quick = support.querySelector(".support-quick");
   const guides = {
     ko: {
-      greeting: "안녕하세요! 문의 유형을 선택하고 궁금한 내용을 직접 입력해 주세요.",
+      greeting: "안녕하세요! 한상봇이에요. 무엇을 도와드릴까요? 😊",
       topics: [
         ["price", "가격문의", "밀키트 1개 10,000원입니다.\n7개 이상 구매 시 10% 할인 (7개는 63,000원).\n한상은 배송비가 무료입니다.", [["일주일 식단 보기", "#meal-plan"]]],
         ["menu", "메뉴문의", "한식 건강식단을 일주일 단위로 구성할 수 있어요. 나만의 밀키트에서 아침·점심·저녁을 살펴보고 원하는 메뉴로 교체해 보세요. 실제 원재료·알레르기·영양 정보는 추후 확인이 필요합니다.", [["나만의 밀키트 보기", "#meal-plan"]]],
@@ -520,7 +525,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
       prompt: "궁금한 내용을 직접 입력해 주세요."
     },
     en: {
-      greeting: "Hello! Choose an inquiry category and type your question.",
+      greeting: "Hello! I am Hansangbot. How can I help you? 😊",
       topics: [
         ["price", "Pricing", "KRW 10,000 per kit.\n7 or more: 10% off (7 kits cost KRW 63,000).\nFree delivery.", [["View the weekly meal plan", "#meal-plan"]]],
         ["menu", "Menus", "Build a weekly Korean-style meal plan. Browse and customize breakfast, lunch and dinner in your meal plan. Actual ingredients, allergies and nutrition require confirmation.", [["View my meal kit", "#meal-plan"]]],
@@ -1157,6 +1162,7 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
   bubble.setAttribute("aria-haspopup","dialog");bubble.setAttribute("aria-controls","order-helper");
   bubble.addEventListener("click",()=>{if(!helper.open)robot.click();document.getElementById("support-question")?.focus();});
   slot.prepend(bubble);
+  const tree=document.createElement("span");tree.className="hero-holiday-tree";tree.setAttribute("aria-hidden","true");tree.innerHTML='<svg viewBox="0 0 136 158" role="presentation" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="hs-tree-green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#79aa61"/><stop offset=".55" stop-color="#246a43"/><stop offset="1" stop-color="#163e2a"/></linearGradient><radialGradient id="hs-tree-red" cx=".3" cy=".25" r=".85"><stop stop-color="#ffabab"/><stop offset=".37" stop-color="#e63838"/><stop offset="1" stop-color="#991d2b"/></radialGradient><radialGradient id="hs-tree-gold" cx=".28" cy=".2" r="1"><stop stop-color="#fff5b8"/><stop offset=".42" stop-color="#efc658"/><stop offset="1" stop-color="#b78020"/></radialGradient></defs><ellipse cx="68" cy="151" rx="48" ry="6" fill="#d8cead" opacity=".45"/><rect x="62" y="131" width="12" height="17" rx="2" fill="#886444"/><g fill="url(#hs-tree-green)" stroke="#255936" stroke-width=".8" stroke-linejoin="round"><path d="M68 12 60 28 47 39 54 40 38 49 50 51 34 62 46 64 23 78 39 80 18 92 30 94 10 108 24 111 5 129 29 127 24 135 49 133 52 139 68 134 83 138 88 131 111 134 107 127 131 129 113 111 125 108 105 94 118 91 97 78 112 77 91 63 102 61 85 50 96 48 82 40 89 38 76 28Z"/><path d="M68 26 55 45 42 54 57 53 38 70 53 68 30 87 49 83 21 105 47 99 26 121 60 114 68 124 81 115 110 121 87 100 114 106 89 83 103 86 83 68 100 70 78 53 92 54 74 43Z" fill="#397e4c" opacity=".78"/></g><g fill="none" stroke="#91bb73" opacity=".65" stroke-linecap="round" stroke-width="1.8"><path d="m57 39 10-7 12 10M45 60l20-12 23 13M34 80l34-17 33 18M24 103l43-23 43 23M20 122l46-24 49 27"/></g><g fill="none" stroke="#ecd28b" stroke-width="2.1" stroke-linecap="round"><path d="M50 43Q65 54 85 48M38 67Q67 84 99 66M24 92Q69 113 112 90M16 116Q67 139 121 114"/><path d="M50 43Q65 54 85 48M38 67Q67 84 99 66M24 92Q69 113 112 90M16 116Q67 139 121 114" stroke="#fff8c6" stroke-dasharray="1 6" stroke-width="3"/></g><g fill="url(#hs-tree-red)"><circle cx="58" cy="40" r="5"/><circle cx="82" cy="54" r="5.5"/><circle cx="48" cy="72" r="6.3"/><circle cx="99" cy="82" r="5.8"/><circle cx="70" cy="87" r="6.2"/><circle cx="32" cy="100" r="6.4"/><circle cx="84" cy="113" r="7"/><circle cx="109" cy="121" r="5.8"/><circle cx="52" cy="124" r="6"/></g><g fill="url(#hs-tree-gold)"><circle cx="69" cy="30" r="4.5"/><circle cx="66" cy="58" r="5.5"/><circle cx="38" cy="85" r="5"/><circle cx="88" cy="91" r="5"/><circle cx="53" cy="102" r="5.8"/><circle cx="102" cy="106" r="5.8"/><circle cx="26" cy="118" r="4.8"/><circle cx="69" cy="127" r="6.3"/></g><g fill="#fff0aa" opacity=".95"><circle cx="74" cy="45" r="2"/><circle cx="54" cy="61" r="2"/><circle cx="91" cy="70" r="2"/><circle cx="30" cy="90" r="2"/><circle cx="62" cy="111" r="2.2"/><circle cx="112" cy="103" r="2"/><circle cx="44" cy="116" r="2"/></g><g fill="#d92b39" stroke="#a11e29" stroke-width=".7"><path d="M63 72Q52 60 50 68L50 77Q57 76 63 72L57 84l6-3 3-9Q74 78 80 75L82 67Q76 63 69 71L75 84l-6-3-4-9Z"/><ellipse cx="65" cy="73" rx="4" ry="3.5" fill="#e84b4d"/></g><path d="m68 2 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="url(#hs-tree-gold)" stroke="#bd8a27" stroke-width="1.2"/><g fill="#fff4bb"><path d="M20 47v10m-5-5h10m-8-3 6 6m0-6-6 6" stroke="#d9ae43" stroke-width="1.5" stroke-linecap="round"/><path d="M114 38v8m-4-4h8" stroke="#d9ae43" stroke-width="1.6" stroke-linecap="round"/></g><g stroke="#92512f" stroke-width=".7"><rect x="25" y="137" width="22" height="13" rx="2" fill="#bd3840"/><rect x="22" y="133" width="28" height="6" rx="2" fill="#d94b4b"/><path d="M36 133v17" stroke="#ffe3a0" stroke-width="4"/><rect x="87" y="138" width="19" height="13" rx="2" fill="#f2ca69"/><rect x="85" y="134" width="23" height="6" rx="2" fill="#f9da88"/><path d="M96 134v17" stroke="#b93640" stroke-width="3.5"/></g></svg>';slot.prepend(tree);
 })();
 
 /* Header registration link, also for the currently cached template. */
@@ -1194,17 +1200,20 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
  const en=document.documentElement.lang==="en",name=document.querySelector("#seoul-branch-name"),status=document.querySelector("#seoul-branch-status"),kakao=document.querySelector("#seoul-kakao-link"),plan=document.querySelector("#seoul-plan-link"),regionNote=document.querySelector("#build-region-note");
  for(const opt of select.options)opt.textContent=en?opt.dataset.en:opt.dataset.ko;
  const paths=[...map.querySelectorAll(".seoul-district.branch-enabled")];
+ const branchButtons=[...document.querySelectorAll(".seoul-branch-choice")];
  function choose(code){
   if(![...select.options].some(o=>o.value===code))return;select.value=code;const opt=select.selectedOptions[0];if(!opt)return;
   paths.forEach(p=>{p.classList.toggle("selected",p.dataset.district===code);p.setAttribute("aria-pressed",String(p.dataset.district===code));});
+  branchButtons.forEach(b=>{const selected=b.dataset.branchCode===code;b.classList.toggle("selected",selected);b.setAttribute("aria-pressed",String(selected));});
   const ko=opt.dataset.ko,local=en?opt.dataset.en:ko;
-  name.textContent=code?(en?"Hansang "+local+" · planned":"한상 "+local.replace(/구$/u,"")+"점 (예정)"):(en?"Four planned Hansang locations":"서울 한상 지점 4곳 (예정)");
+  name.textContent=code?(en?"Hansang "+local+" · planned":"한상 "+local.replace(/구$/u,"")+"지점 (예정)"):(en?"Four planned Hansang locations":"서울 한상 지점 4곳 (예정)");
   status.textContent=code?(en?"Actual branch address not confirmed.":"실제 지점 주소는 아직 확정되지 않았습니다."):(en?"Choose a district.":"지역을 선택해 주세요.");
   kakao.href="https://map.kakao.com/link/search/"+encodeURIComponent(code?"서울 "+ko:"서울특별시");
   const large=document.querySelector("#seoul-kakao-large");if(large)large.href=kakao.href;
   if(regionNote){regionNote.hidden=!code;regionNote.textContent=code?(en?"Selected area (preview): ":"선택 지역 (미리보기): ")+local:"";}
  }
  for(const p of paths){p.addEventListener("click",()=>choose(p.dataset.district));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(p.dataset.district);}});}
+ branchButtons.forEach(b=>b.addEventListener("click",()=>choose(b.dataset.branchCode)));
  select.addEventListener("change",()=>choose(select.value));
  plan.addEventListener("click",()=>{document.querySelector("#custom-mode")?.click();});
 })();
