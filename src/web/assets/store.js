@@ -983,11 +983,19 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   function showTasteRecommendations(pref){
     const panel=$("design-recommendations"),grid=$("design-rec-grid"),note=$("design-rec-note"),add=$("design-rec-add"),total=$("design-rec-total");if(!panel)return;
     panel.hidden=false;grid.replaceChildren();
-    const terms=pref.avoid.toLowerCase().split(/[,，;\s]+/).filter(Boolean),allowed=state.catalog.filter(m=>pref.slots.some(slot=>m.slots.includes(slot))&&!terms.some(t=>m.name.toLowerCase().includes(t)));
-    const score=m=>pref.favorites.reduce((n,f)=>n+(f==="korean"||favoriteMenus[f]?.has(m.id)?25:0),0)+(pref.goal==="protein"?(nutrition(m.id)?.protein||0):pref.goal==="vegetable"&&vegetableFocus.has(m.id)?25:0);
+    const terms=pref.avoid.toLowerCase().split(/[,，;\s]+/).filter(Boolean),allowed=state.catalog.filter(m=>pref.slots.some(slot=>m.slots.includes(slot))&&!terms.some(t=>m.name.toLowerCase().includes(t))&&(!pref.maxCalories||(nutrition(m.id)?.kcal||Infinity)<=pref.maxCalories));
+    const genericTerms=new Set(["채소","밥","현미","잡곡","죽","국","vegetable","rice","soup","stew"]);
+    const nameMatches=m=>(pref.searchTerms||[]).reduce((n,t)=>n+(m.name.toLowerCase().includes(t)?(genericTerms.has(t)?1:3):0),0);
+    const score=m=>100*nameMatches(m)+pref.favorites.reduce((n,f)=>n+(f==="korean"||favoriteMenus[f]?.has(m.id)?25:0),0)+(pref.goal==="protein"?(nutrition(m.id)?.protein||0):pref.goal==="vegetable"&&vegetableFocus.has(m.id)?25:0);
     const ranked=[...allowed].sort((a,b)=>score(b)-score(a));const picks=[];
-    for(let i=0;i<3;i++){const slot=pref.slots[i%pref.slots.length];const item=ranked.find(m=>!picks.some(x=>x.menu.id===m.id)&&m.slots.includes(slot))||ranked.find(m=>!picks.some(x=>x.menu.id===m.id));if(!item)break;picks.push({menu:item,slot:item.slots.includes(slot)?slot:pref.slots.find(s=>item.slots.includes(s))});}
+    for(let i=0;i<3;i++){const slot=pref.slots[i%pref.slots.length];const unused=ranked.filter(m=>!picks.some(x=>x.menu.id===m.id));const item=pref.query&&!pref.explicitSlots?unused[0]:(unused.find(m=>m.slots.includes(slot))||unused[0]);if(!item)break;picks.push({menu:item,slot:item.slots.includes(slot)?slot:pref.slots.find(s=>item.slots.includes(s))});}
     note.textContent=picks.length===3?(en?"Three meal kits based on your choices. Nutrition is illustrative; verify ingredients and spice separately.":"입력하신 취향을 바탕으로 기존 밀키트 3가지를 추천해 드려요. 영양은 예시이며 맵기·원재료는 확인이 필요합니다."):(en?"Fewer options match the menu names and meal times. Edit your choices for more.":"선택한 시간대 및 제외 메뉴명 조건에 맞는 메뉴가 적어요. 취향을 수정하면 더 확인할 수 있어요.");
+    if(pref.query){
+      const parts=[];if(pref.searchTerms?.length)parts.push((en?"Menu keywords: ":"메뉴 조건: ")+pref.searchTerms.join(" · "));if(pref.avoid)parts.push((en?"Exclude menu names: ":"제외 메뉴명: ")+pref.avoid);if(pref.maxCalories)parts.push((en?"Sample calories ≤ ":"예시 열량 ")+pref.maxCalories+(en?" kcal":" kcal 이하"));
+      if(parts.length)note.textContent=parts.join(" / ")+". "+note.textContent;
+      if(pref.searchTerms?.length&&!picks.some(x=>nameMatches(x.menu)))note.textContent=(en?"No exact menu-name matches. Showing related catalog choices. ":"정확히 일치하는 메뉴명은 없어 가까운 기존 메뉴를 보여드려요. ")+note.textContent;
+      if(pref.unsupported)note.textContent=(en?"Some conditions could not be verified. ":"일부 조건은 현재 확인할 수 없어요. ")+note.textContent;
+    }
     const checks=[];
     for(const [index,item] of picks.entries()){
       const card=element("article",undefined,"design-rec-card"),photo=visual(item.menu);photo.classList.add("design-rec-photo");
@@ -1008,6 +1016,24 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
   }
   window.addEventListener("hansang-preview-taste",e=>{if(state.catalog.length)showTasteRecommendations(e.detail);else pendingTaste=e.detail;});
+  const designSearch=$("design-search-form"),designInput=$("design-search-input"),designStatus=$("design-search-status");
+  if(designInput&&en){designInput.placeholder="e.g. Salmon and vegetables for dinner";designInput.setAttribute("aria-label","Describe your ideal meal");designSearch.querySelector("button").setAttribute("aria-label","Recommend meals");}
+  function parseDesignQuery(query){
+    const q=query.toLowerCase().trim();
+    // This is a local catalog matcher, not a medical or generative nutrition service.
+    const vocabulary=["순두부","두부","닭가슴살","닭고기","연어","고등어","전복","버섯","비빔밥","김밥","유부","샌드위치","오트밀","요거트","견과","단호박","현미","잡곡","계란","달걀","카레","된장","어묵","파전","잡채","들깨","주먹밥","브로콜리","나물","채소","야채","샐러드","사과","바나나","죽","국","밥","면","떡볶이","스테이크","salmon","chicken","mackerel","abalone","mushroom","tofu","bibimbap","gimbap","oats","yogurt","egg","broccoli","rice","salad","curry","stew","soup","sandwich","vegetable","noodles","steak"];
+    const exclusions=vocabulary.filter(t=>{const i=q.indexOf(t);if(i<0)return false;const tail=q.slice(i+t.length,i+t.length+11),before=q.slice(Math.max(0,i-9),i);return /^\s*(?:은|는|을|를|이|가|도)?\s*(?:빼|제외|싫|없|말고|no\b|free)/.test(tail)||/(?:without|exclude|no)\s*$/.test(before);});
+    let searchTerms=vocabulary.filter(t=>q.includes(t)&&!exclusions.includes(t));
+    searchTerms=searchTerms.filter(t=>!searchTerms.some(v=>v!==t&&v.includes(t))); // Do not double count generic substrings.
+    searchTerms=searchTerms.map(t=>t==="계란"?"달걀":t==="야채"?"채소":t);
+    const explicit=Object.entries({breakfast:/아침|breakfast/,lunch:/점심|lunch/,dinner:/저녁|dinner/}).filter(([,re])=>re.test(q)).map(([k])=>k);
+    const count=q.match(/(?:하루\s*)?([123])\s*(?:끼|meals?)/);const slots=explicit.length?explicit:count?(count[1]==="1"?["dinner"]:count[1]==="2"?["lunch","dinner"]:["breakfast","lunch","dinner"]):["breakfast","lunch","dinner"];
+    const favorites=[];if(/한식|korean/.test(q))favorites.push("korean");if(/고기|닭|meat|chicken/.test(q)&&!/고기\s*(?:빼|제외|없이)/.test(q))favorites.push("meat");if(/생선|해산물|연어|고등어|전복|fish|seafood|salmon/.test(q))favorites.push("fish");if(/채소|야채|vegetable/.test(q))favorites.push("vegetable");if(/두부|tofu/.test(q))favorites.push("tofu");
+    const goal=/단백질|protein/.test(q)?"protein":/채소\s*(?:위주|중심)|vegetable.focus|채식/.test(q)?"vegetable":"balanced";
+    const kcal=q.match(/(\d{2,4})\s*(?:kcal|칼로리)\s*(?:이하|미만|이내|under|less)/i);
+    return {query,goal,favorites,spice:/순한|맵지|mild/.test(q)?"mild":"any",slots,avoid:exclusions.join(", "),searchTerms,explicitSlots:Boolean(explicit.length||count),maxCalories:kcal?Number(kcal[1]):null,unsupported:/알레르|당뇨|질환|치료|임신|allerg|diabet|disease|pregnan|저염|나트륨|sodium|gluten|비건|vegan|칼로리|kcal/.test(q)};
+  }
+  if(designSearch)designSearch.addEventListener("submit",e=>{e.preventDefault();const q=designInput.value.trim();if(!q)return;designStatus.textContent=en?"Searching existing meal kits…":"기존 밀키트에서 조건에 맞는 메뉴를 찾고 있어요…";const pref=parseDesignQuery(q);if(state.catalog.length){showTasteRecommendations(pref);designStatus.textContent=en?"Recommendations below":"아래에 추천 메뉴를 준비했어요.";}else{pendingTaste=pref;}});
   $("diet-new")?.addEventListener("click",()=>{chat.replaceChildren(element("p",greeting,"diet-chat-bot"));section.querySelectorAll("[data-diet-goal]").forEach(b=>b.setAttribute("aria-pressed","false"));});
   (async()=>{
     try {
@@ -1175,6 +1201,7 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
   name.textContent=code?(en?"Hansang "+local+" · candidate location":"한상 "+local+" 지점 후보"):(en?"Proposed Hansang location":"한상 지점 후보 지역");
   status.textContent=code?(en?"Actual branch address not confirmed.":"실제 지점 주소는 아직 확정되지 않았습니다."):(en?"Choose a district.":"지역을 선택해 주세요.");
   kakao.href="https://map.kakao.com/link/search/"+encodeURIComponent(code?"서울 "+ko:"서울특별시");
+  const large=document.querySelector("#seoul-kakao-large");if(large)large.href=kakao.href;
   if(regionNote){regionNote.hidden=!code;regionNote.textContent=code?(en?"Selected area (preview): ":"선택 지역 (미리보기): ")+local:"";}
  }
  for(const p of paths){p.addEventListener("click",()=>choose(p.dataset.district));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(p.dataset.district);}});}
