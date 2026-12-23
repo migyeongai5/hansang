@@ -1059,3 +1059,6 @@ main.wrap>section.home-discovery[data-store-view]{margin:28px auto;padding:16px 
 
 /* Narrow-screen meal list: one meal per row, including landscape phones. */
 @media(max-width:1100px){#meal-plan .plan-day-meals{grid-template-columns:minmax(0,1fr);}}
+
+/* Four planned Seoul locations; retain neutral district outlines for orientation. */
+.seoul-district.branch-enabled{fill:#78b983;stroke:#3f7550;stroke-width:1.5}.seoul-district.branch-enabled:hover,.seoul-district.branch-enabled:focus-visible{fill:#4da267;stroke:#235d3b;stroke-width:2.5}.seoul-district.branch-enabled.selected{fill:#d96b43;stroke:#a94829;stroke-width:2.5}.seoul-district.branch-inactive,.seoul-district.branch-inactive:hover{fill:#dce1d7;stroke:#fffdf5;stroke-width:1.5;cursor:default;pointer-events:none}.seoul-label.branch-label{font-size:15px;font-weight:900;fill:#173e28}.seoul-label.inactive-label{fill:#748075;font-size:11px}
