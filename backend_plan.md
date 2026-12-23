@@ -150,3 +150,11 @@
 - Disable administrator page temporarily at the owner’s request; keep role checks and member DB intact.
 
 - One server-priced, authenticated cart per local member. Payment preview only; no card data, real charge or order.
+
+- 2026-12-23: 기존 회원 SQLite DB에 회원별 취향 테이블과 인증된 조회·저장·삭제 API 추가. 결제·장바구니와 분리.
+
+- 2026-12-23: 기존 회원 취향 데이터 유지, 한식 선택값 허용. 명시적 추천 버튼에서 서버 취향을 불러와 식단 적용.
+
+- 2026-12-23: 나의 설계 바로가기 로그인 후 취향 등록 위치로 이동.
+
+- 2026-12-23: 선택 인덱스를 검증·회원 장바구니에 저장하고 선택 메뉴만 포장 목록에 반영. 서버에서 수량 x 10,000원 및 7개 이상 10% 할인 계산.

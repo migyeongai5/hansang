@@ -191,6 +191,11 @@ def init_member_db():
                 expires_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+            CREATE TABLE IF NOT EXISTS member_preferences (
+                member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+                preference_json TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS member_carts (
                 member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
                 plan_json TEXT NOT NULL,
@@ -357,6 +362,39 @@ def stored_cart(member_id):
     return json.loads(row["plan_json"]) if row else None
 
 
+@router.get("/account/preferences")
+def get_member_preferences(request: Request):
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    with member_db() as db:
+        row=db.execute("SELECT preference_json FROM member_preferences WHERE member_id=?",(member["id"],)).fetchone()
+    return cart_response({"ok":True,"preferences":json.loads(row["preference_json"]) if row else None})
+
+
+@router.post("/account/preferences")
+async def save_member_preferences(request: Request):
+    member=current_member(request)
+    if not member:
+        return account_error(401,"로그인이 필요합니다.","Please sign in.")
+    data=await account_payload(request)
+    if data is None:
+        return account_error(400,"잘못된 요청입니다.","Invalid request.")
+    if data.get("clear") is True:
+        with member_db() as db: db.execute("DELETE FROM member_preferences WHERE member_id=?",(member["id"],))
+        return cart_response({"ok":True,"preferences":None})
+    goal=data.get("goal"); spice=data.get("spice"); favorites=data.get("favorites"); slots=data.get("slots"); avoid=data.get("avoid")
+    if (goal not in ("balanced","protein","vegetable") or spice not in ("any","mild","medium","hot") or
+        not isinstance(favorites,list) or len(favorites)>5 or any(x not in ("korean","meat","fish","vegetable","tofu") for x in favorites) or
+        not isinstance(slots,list) or not 1<=len(slots)<=3 or any(x not in ("breakfast","lunch","dinner") for x in slots) or
+        not isinstance(avoid,str) or len(avoid)>100):
+        return account_error(422,"취향 선택을 확인해 주세요.","Please check your preferences.")
+    pref={"goal":goal,"spice":spice,"favorites":[x for x in ("korean","meat","fish","vegetable","tofu") if x in favorites],"slots":[x for x in ("breakfast","lunch","dinner") if x in slots],"avoid":avoid.strip()}
+    with member_db() as db:
+        db.execute("INSERT INTO member_preferences(member_id,preference_json,updated_at) VALUES(?,?,?) ON CONFLICT(member_id) DO UPDATE SET preference_json=excluded.preference_json,updated_at=excluded.updated_at",(member["id"],json.dumps(pref,ensure_ascii=False),int(time.time())))
+    return cart_response({"ok":True,"preferences":pref})
+
+
 @router.get("/account/cart")
 def get_member_cart(request: Request, lang: str="ko"):
     member=current_member(request)
@@ -385,7 +423,7 @@ async def save_member_cart(request: Request):
         if not data.get("menu_ids"):raise ValueError()
     except (ValidationError,HTTPException,ValueError):
         return account_error(422,"식단과 배송 희망일을 다시 선택해 주세요.","Please select your meals and requested date again.")
-    saved={k:plan[k] for k in ("days","meals_per_day","meal_slots","style","start_date","menu_ids")}
+    saved={k:plan[k] for k in ("days","meals_per_day","meal_slots","style","start_date","menu_ids","selected_indices")}
     with member_db() as db:
         db.execute("INSERT INTO member_carts(member_id,plan_json,updated_at) VALUES(?,?,?) ON CONFLICT(member_id) DO UPDATE SET plan_json=excluded.plan_json,updated_at=excluded.updated_at",(member["id"],json.dumps(saved),int(time.time())))
     return cart_response({"ok":True,"cart":plan})
@@ -435,7 +473,8 @@ def account_page(request: Request, lang: str = "ko"):
     heading = escape(copy[section])
     member = current_member(request)
     if path in ("/my-page", "/admin") and not member:
-        return RedirectResponse(f"/login?lang={locale}&next={path}",status_code=303,headers={"Cache-Control":"no-store"})
+        next_path="taste" if path=="/my-page" and request.query_params.get("taste")=="1" else path
+        return RedirectResponse(f"/login?lang={locale}&next={next_path}",status_code=303,headers={"Cache-Control":"no-store"})
     logout = f'<button class="order-button" id="member-logout" type="button">{"Sign out" if en else "로그아웃"}</button>'
     status_code=200
     if section == "admin_page":
@@ -455,6 +494,7 @@ def account_page(request: Request, lang: str = "ko"):
         notice = "Your member profile" if en else "가입하신 회원 정보를 확인할 수 있어요."
         labels = ("Username","Name","Address","Phone") if en else ("아이디","이름","주소","전화번호")
         content='<section class="cart-box member-profile">'+''.join(f'<p><strong>{label}</strong> {escape(member[key])}</p>' for label,key in zip(labels,("username","full_name","address","phone")))+'</section>'
+        content += f'<section class="cart-box member-profile member-taste" id="member-taste" aria-labelledby="member-taste-title"><h2 id="member-taste-title">{"My meal preferences" if en else "나의 식단 취향"}</h2><p>{"Chat with Hansangbot to register your favorite meals." if en else "한상봇과 대화하며 나에게 맞는 식단 취향을 등록해 보세요."}</p><div id="my-design-panel"><p id="my-design-status" role="status" aria-live="polite"></p></div></section>'
         cart_title="Cart" if en else "장바구니"
         checkout_title="Payment preview" if en else "결제"
         content += f'<section class="cart-box member-cart"><h2>{cart_title}</h2><div id="member-cart" role="status">{"Loading…" if en else "장바구니 불러오는 중…"}</div></section>'

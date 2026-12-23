@@ -338,3 +338,57 @@ FastAPI 진입점에 홈(`/`), AI 채팅(`/chat`), 게시판(`/boards`), 아이�
 - Home coverage map opens by default so the nationwide delivery area is visible without interaction. Keep My Page unchanged.
 
 - Remove the home quick-question launcher and meal-plan CTA from hero; preserve the existing navigation and Hansangbot dialog.
+
+- Seoul district selection (25 simplified JUSO 2015 polygons from Seoul Maps, Apache 2.0), Kakao Map district search links; no fictitious operating branches. Home-bottom age popularity chart explicitly synthetic. Direct meal builder mode with compact meal/time/date controls and visual menu chooser, preserving cart and current prices.
+
+- Remove the nationwide map panel from home and My Page; keep nationwide free shipping copy and the Seoul district map.
+
+- Add top-of-hero Seoul branch shortcut with a visible down arrow; anchor scrolls to the map without changing active home view.
+
+- Label the upper map shortcut with Kakao Map; retain down-arrow anchor to the Seoul map.
+
+- Hansangbot diet designer: conversational preview, goal buttons and supported keyword input, editable seven-day menus, live illustrative kcal/macronutrient summary, actual nutrition data pending recipe/portion validation. No external AI call or real dietary treatment recommendation. Preserve server-priced cart.
+
+- All five AI support topic buttons select a contextual input placeholder and focus the editable question field, without sending automatically. Send the entered question and relevant guide only on explicit submit.
+
+- 2026-12-23: 기존 홈 게시판 메뉴는 유지하고 로그인·회원가입·마이페이지 상단에도 게시판 링크를 추가해 기존 게시판으로 연결한다.
+
+- 2026-12-23: 상단 게시판 옆 나의 설계 뷰 추가: 취향 선택·저장·삭제 및 선택적으로 한상봇 식단 추천에 적용.
+
+- 2026-12-23: 상단 나의 설계는 제거. 마이페이지 나의 식단 취향에서 한상봇 대화형 5문항, 이전/다음·저장·수정·추천 연결 제공.
+
+- 2026-12-23: 홈 앞에 코랄색 나의 설계 바로가기를 추가하여 마이페이지 대화형 식단 취향으로 연결.
+
+- 2026-12-23: 홈의 연령대별 예시 인기 메뉴 차트를 나만의 밀키트 화면 상단으로 이동.
+
+- 2026-12-23: 나만의 밀키트 가격 표시를 하루 정상가·7일 10% 할인·63,000원 무료배송 세 항목으로 변경.
+
+- 2026-12-23: 사용자 제공 회사 정보 ((주)한상, 대표 유미경, 서울시 강남구 대치동, 010-0000-0000)를 사이트 하단에 표시.
+
+- 2026-12-23: 회사 정보에 고객센터 1500-0000 추가.
+
+- 2026-12-23: 인기 메뉴 차트의 긴 예시 데이터 설명을 제목 옆 짧은 예시 표기로 축소.
+
+- 2026-12-23: 게시판 구매 후기 탭을 첫 순서·기본 선택으로 전환하고 별점 5점의 예시 후기 10개 렌더링. 실제 구매 후기로 오해하지 않도록 예시 표기 유지.
+
+- 2026-12-23: 나의 설계 버튼 크기와 대비를 높이고 은은한 금빛 광택 애니메이션 추가. 저감 모션 설정 지원.
+
+- 2026-12-23: 나만의 밀키트 상단 메뉴를 밀키트 담기로 변경하고 장바구니 SVG 아이콘 추가. 기존 식단 구성 연결 유지.
+
+- 2026-12-23: 한상봇 하단 AI 식단 설계와 내 식단 만들기 버튼 대신 상단과 동일한 나의 설계 바로가기 및 반짝임 스타일 제공.
+
+- 2026-12-23: 두 나의 설계 버튼을 공개 대화형 설계 뷰로 연결. 로그인 없이 5문항 답변·추천 가능, 저장할 때만 로그인. 로그인 후 답변 검토 및 저장.
+
+- 2026-12-23: 메인 한상봇 말풍선을 카카오톡 느낌 노란 배경과 검정 글씨로 변경.
+
+- 2026-12-23: 한상 브랜드 심볼을 레몬에서 김이 올라오는 초록색 밀키트 도시락으로 변경. 기존 글자와 작은 크리스마스 리본 유지.
+
+- 2026-12-23: 제공된 연어 건강식 사진을 바탕으로 현미밥·브로콜리·연어·단호박을 담은 둥근 접시와 수저 모양 로고로 교체.
+
+- 2026-12-23: 밀키트 담기에서 중복 AI 설계, 추천·직접 구성 탭, 식사 시간·스타일·배송 날짜 설정 영역 숨김. 나의 설계의 추천 결과와 메뉴 교체 및 장바구니 유지.
+
+- 2026-12-23: 연령대별 인기 메뉴 예시 건수에 맞춰 순위 1~5위 및 1위 추천 배지 표시.
+
+- 2026-12-23: 각 밀키트 카드 체크 및 전체 선택/해제, 선택 수량과 합계 표시, 선택만 장바구니·결제 미리보기 반영. 1개 10,000원, 7개 이상 10% 할인, 무료배송.
+
+- 2026-12-23: 나의 설계의 추천 버튼을 누르면 같은 화면 안에서 취향 기반 기존 메뉴 최대 3개를 사진·가격과 함께 표시. 선택한 추천 메뉴만 장바구니 확인으로 연결.

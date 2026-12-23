@@ -411,15 +411,24 @@ window.addEventListener("hashchange", updateLanguageLinks);
   if (!section) return;
   const en = document.documentElement.lang === "en";
   const tabs = section.querySelector(".community-tabs");
-  const all = document.createElement("button");all.type="button";all.className="add";all.dataset.community="ALL";all.textContent=en?"All":"전체";tabs.prepend(all);
+  const all = document.createElement("button");all.type="button";all.className="add";all.dataset.community="ALL";all.textContent=en?"All":"전체";tabs.querySelector('[data-community="REVIEW"]').after(all);
   const buttons = [...section.querySelectorAll("[data-community]")];
   const mockPosts = [
     ["NOTICE","한상에 오신 것을 환영합니다!","혼자서도 맛있고 든든한 한 끼를 준비해 보세요. 한상에서 일주일 건강식단을 살펴보고 내 식단을 구성할 수 있어요.","Welcome to Hansang!","Explore healthy Korean meals for one and build your own menu."],
     ["NOTICE","한상봇 상담 이용 안내","가격, 메뉴, 배송, 계정 문의를 선택하면 한상봇이 관련 내용을 안내해 드립니다.","How to use Hansangbot","Choose pricing, menu, delivery or account help for a quick guide."],
     ["REVIEW","혼밥도 즐거운 식사 시간","예시 후기: 나물 비빔밥과 두부로 차린 식탁이 알록달록해서 기분이 좋았어요.","Enjoyable meals for one","Sample review: the colorful bibimbap and tofu made my meal feel special."],
+    ["REVIEW", "닭가슴살 채소덮밥이 든든했어요", "예시 후기: 닭가슴살과 색색의 채소를 함께 먹으니 한 끼가 알차게 느껴졌어요.", "A satisfying chicken and vegetable bowl", "Sample review: The chicken and colorful vegetables made a satisfying meal."],
+    ["REVIEW", "바쁜 아침에 오트밀 한 그릇", "예시 후기: 플레인 요거트와 견과류를 곁들여 간편하게 아침을 준비했어요.", "Oatmeal for a busy morning", "Sample review: Yogurt and nuts made a convenient breakfast."],
+    ["REVIEW", "유부채소 김밥이 마음에 들어요", "예시 후기: 채소가 가득한 유부 김밥을 간단한 점심으로 즐겼어요.", "Loved the tofu vegetable rolls", "Sample review: I enjoyed the vegetable rolls for a simple lunch."],
+    ["REVIEW", "연어구이와 현미밥 조합", "예시 후기: 연어와 현미밥을 함께 먹으니 깔끔하고 든든했어요.", "Salmon with brown rice", "Sample review: The salmon and brown rice felt light yet filling."],
+    ["REVIEW", "따뜻한 순두부찌개 한 끼", "예시 후기: 따뜻한 찌개와 밥을 함께 차리니 집밥이 생각났어요.", "Warm soft tofu stew", "Sample review: The warm stew and rice reminded me of home cooking."],
+    ["REVIEW", "전복 버섯 영양밥 추천", "예시 후기: 전복과 버섯의 조합이 고소해서 식사 시간을 즐겼어요.", "Abalone mushroom rice", "Sample review: The abalone and mushroom combination was enjoyable."],
+    ["REVIEW", "된장찌개가 편안한 맛이에요", "예시 후기: 채소와 두부를 곁들인 된장찌개로 저녁을 준비했어요.", "Comforting soybean stew", "Sample review: Soybean stew with vegetables and tofu made a comforting dinner."],
+    ["REVIEW", "버섯 들깨탕으로 따뜻한 저녁", "예시 후기: 고소한 들깨탕과 현미밥을 차려 따뜻하게 먹었어요.", "Warm perilla mushroom soup", "Sample review: I enjoyed a warm dinner of perilla soup and brown rice."],
+    ["REVIEW", "메뉴를 바꿔 먹는 재미", "예시 후기: 일주일 식단에서 원하는 메뉴를 골라보니 식사 계획을 세우기 편했어요.", "Fun to choose different meals", "Sample review: Choosing different meals made weekly meal planning easy."],
     ["RECIPE","맛있는 나물 비빔밥 만들기","밥 위에 준비한 채소와 두부를 올리고 기호에 맞게 양념을 더해 비벼 보세요.","Making vegetable bibimbap","Top rice with prepared vegetables and tofu, then season and mix to taste."],
     ["RECIPE","간단한 아침, 오트밀 한 그릇","오트밀에 플레인 요거트와 견과류를 곁들여 바쁜 아침을 간편하게 준비해 보세요.","Simple oatmeal breakfast","Pair oatmeal with plain yogurt and nuts for a simple morning meal."]
-  ].map(([category,koTitle,koBody,enTitle,enBody])=>({category,title:(en?"[Sample] ":"[예시] ")+(en?enTitle:koTitle),content:en?enBody:koBody}));
+  ].map(([category,koTitle,koBody,enTitle,enBody])=>({category,title:(en?"[Sample] ":"[예시] ")+(en?enTitle:koTitle),content:en?enBody:koBody,rating:category==="REVIEW"?5:null})).sort((a,b)=>Number(b.category==="REVIEW")-Number(a.category==="REVIEW"));
   const status = section.querySelector("#community-status");
   const list = section.querySelector("#community-list");
   let sequence = 0;
@@ -429,7 +438,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
     buttons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
     list.replaceChildren(); status.textContent = section.dataset.loading;
     const safeRows = category==="ALL"?mockPosts:mockPosts.filter(row=>row.category===category);
-    // These five posts are mock data only; do not write fictional posts to Supabase.
+    // Sample posts are fictional preview data only, not actual buyer reviews or Supabase records.
     if (request !== sequence) return;
       const nodes = safeRows.map((row, i) => {
         const li = document.createElement("li"), details = document.createElement("details"), summary = document.createElement("summary");
@@ -439,6 +448,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
         body.className = "inquiry-detail";
         const label = document.createElement("strong"), p = document.createElement("p");
         label.textContent = section.dataset.detail; p.textContent = row.content;
+        if(row.rating===5){const stars=document.createElement("span");stars.className="review-stars";stars.textContent="★★★★★ 5.0";stars.setAttribute("aria-label",en?"Sample rating 5 out of 5":"예시 별점 5점 만점");title.append(" ",stars);}
         summary.append(number,title); body.append(label,p); details.append(summary,body); li.append(details); return li;
       });
       list.replaceChildren(...nodes);
@@ -499,50 +509,40 @@ window.addEventListener("hashchange", updateLanguageLinks);
   const quick = support.querySelector(".support-quick");
   const guides = {
     ko: {
-      greeting: "안녕하세요! 어떤 도움이 필요하세요? 아래 문의 유형을 선택하거나 기타문의에 직접 질문해 주세요.",
+      greeting: "안녕하세요! 문의 유형을 선택하고 궁금한 내용을 직접 입력해 주세요.",
       topics: [
-        ["price", "가격문의", "하루 정상가 10,000원입니다.\n일주일 정상가 70,000원 → 10% 할인 63,000원.\n한상은 배송비가 무료입니다.", [["일주일 식단 보기", "#meal-plan"]]],
+        ["price", "가격문의", "밀키트 1개 10,000원입니다.\n7개 이상 구매 시 10% 할인 (7개는 63,000원).\n한상은 배송비가 무료입니다.", [["일주일 식단 보기", "#meal-plan"]]],
         ["menu", "메뉴문의", "한식 건강식단을 일주일 단위로 구성할 수 있어요. 나만의 밀키트에서 아침·점심·저녁을 살펴보고 원하는 메뉴로 교체해 보세요. 실제 원재료·알레르기·영양 정보는 추후 확인이 필요합니다.", [["나만의 밀키트 보기", "#meal-plan"]]],
         ["delivery", "배송문의", "한상 밀키트는 무료배송입니다. 실제 배송 지역과 일정은 확정 전 확인이 필요합니다.", [["일주일 식단 보기", "#meal-plan"]]],
-        ["account", "계정문의", "회원가입, 로그인, 마이페이지는 아래에서 확인할 수 있어요. 현재 계정 기능은 미리보기로 실제 가입·인증 및 주문 내역 조회는 아직 연결되지 않았습니다. 비밀번호나 개인정보는 여기에 입력하지 마세요.", [["로그인", "/login?lang=ko"], ["회원가입", "/signup?lang=ko"], ["마이페이지", "/my-page?lang=ko"]]],
+        ["account", "계정문의", "회원가입, 로그인, 마이페이지는 아래에서 확인할 수 있어요. 현재 로컬 테스트 가입·로그인은 이용할 수 있으며 실제 주문·결제는 준비 중입니다. 비밀번호나 개인정보는 여기에 입력하지 마세요.", [["로그인", "/login?lang=ko"], ["회원가입", "/signup?lang=ko"], ["마이페이지", "/my-page?lang=ko"]]],
         ["other", "기타문의", "", []]
       ],
       prompt: "궁금한 내용을 직접 입력해 주세요."
     },
     en: {
-      greeting: "Hello! Choose a topic below for quick help, or type your own question under Other.",
+      greeting: "Hello! Choose an inquiry category and type your question.",
       topics: [
-        ["price", "Pricing", "KRW 10,000 per day.\n7 days: regular KRW 70,000 → 10% off, KRW 63,000.\nFree delivery.", [["View the weekly meal plan", "#meal-plan"]]],
+        ["price", "Pricing", "KRW 10,000 per kit.\n7 or more: 10% off (7 kits cost KRW 63,000).\nFree delivery.", [["View the weekly meal plan", "#meal-plan"]]],
         ["menu", "Menus", "Build a weekly Korean-style meal plan. Browse and customize breakfast, lunch and dinner in your meal plan. Actual ingredients, allergies and nutrition require confirmation.", [["View my meal kit", "#meal-plan"]]],
         ["delivery", "Delivery", "Delivery is free for Hansang meal kits. Actual delivery locations and dates require confirmation.", [["View the weekly meal plan", "#meal-plan"]]],
-        ["account", "Account", "Use the links below for login, sign-up or My Page. These pages are previews; actual authentication and order history are not connected yet. Do not enter passwords or private information here.", [["Log in", "/login?lang=en"], ["Sign up", "/signup?lang=en"], ["My Page", "/my-page?lang=en"]]],
+        ["account", "Account", "Use the links below for login, sign-up or My Page. Local test registration and sign-in are available; actual orders and payments are not yet connected. Do not enter passwords or private information here.", [["Log in", "/login?lang=en"], ["Sign up", "/signup?lang=en"], ["My Page", "/my-page?lang=en"]]],
         ["other", "Other", "", []]
       ],
       prompt: "Type your own question here."
     }
   };
-  function renderTopics() {
-    const guide=guides[language()];
-    log.querySelector('[data-helper-text="helper_support_greeting"]')?.replaceChildren(guide.greeting);
-    quick.replaceChildren(...guide.topics.map(([key,label])=>{
-      const button=document.createElement("button");
-      button.type="button";button.className="add";button.dataset.supportTopic=key;button.textContent=label;
-      return button;
-    }));
+  let selectedTopic=null;
+  const topicPrompts={
+    ko:{price:"가격에 대한 문의를 입력하세요",menu:"메뉴에 대한 문의를 입력하세요",delivery:"배송에 대한 문의를 입력하세요",account:"계정에 대한 문의를 입력하세요",other:"기타 문의를 입력하세요"},
+    en:{price:"Enter your pricing question",menu:"Enter your menu question",delivery:"Enter your delivery question",account:"Enter your account question",other:"Enter your other question"}
+  };
+  function updateTopicInput(){
+    question.placeholder=selectedTopic?topicPrompts[language()][selectedTopic]:strings().helper_question;
+    question.setAttribute("aria-label",question.placeholder);
+    quick.querySelectorAll("[data-support-topic]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.supportTopic===selectedTopic)));
   }
-  renderTopics();
-  languageControl.addEventListener("change",renderTopics);
-  quick.addEventListener("click",event=>{
-    const button=event.target.closest("[data-support-topic]");
-    if(!button||send.disabled)return;
-    const guide=guides[language()];
-    const topic=guide.topics.find(x=>x[0]===button.dataset.supportTopic);
-    if(!topic)return;
-    const [key,label,answer,links]=topic;
-    if(key==="other"){
-      question.placeholder=guide.prompt;question.focus();return;
-    }
-    appendMessage("user",label);
+  function appendGuide(topic){
+    const [,label,answer,links]=topic;
     appendMessage("agent",answer);
     const actions=document.createElement("div");actions.className="support-guide-links";
     for(const [title,url] of links){
@@ -552,12 +552,39 @@ window.addEventListener("hashchange", updateLanguageLinks);
     }
     if(actions.children.length)log.lastElementChild.append(actions);
     log.scrollTop=log.scrollHeight;
+  }
+  function renderTopics() {
+    const guide=guides[language()];
+    log.querySelector('[data-helper-text="helper_support_greeting"]')?.replaceChildren(guide.greeting);
+    quick.replaceChildren(...guide.topics.map(([key,label])=>{
+      const button=document.createElement("button");
+      button.type="button";button.className="add";button.dataset.supportTopic=key;button.textContent=label;
+      return button;
+    }));
+    updateTopicInput();
+  }
+  renderTopics();
+  languageControl.addEventListener("change",renderTopics);
+  quick.addEventListener("click",event=>{
+    const button=event.target.closest("[data-support-topic]");
+    if(!button||send.disabled)return;
+    const guide=guides[language()];
+    const topic=guide.topics.find(x=>x[0]===button.dataset.supportTopic);
+    if(!topic)return;
+    selectedTopic=topic[0];
+    updateTopicInput();
+    question.focus();
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const q = question.value.trim();
-    if (!q || !product.value || send.disabled) return;
+    if (!q || send.disabled) return;
     const lang = language();
+    const topic=guides[lang].topics.find(x=>x[0]===selectedTopic);
+    if(topic&&selectedTopic!=="other"){
+      appendMessage("user",q);question.value="";appendGuide(topic);question.focus();return;
+    }
+    if(!product.value)return;
     const productName = product.selectedOptions[0]?.textContent || product.value;
     appendMessage("user", q);
     question.value = ""; send.disabled = true;
@@ -668,7 +695,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     noOrder:"No actual order or delivery was created. View the preview in My account or Admin in this browser.",
     review:"Check the confirmation box first.", saveError:"Browser storage is unavailable; the preview is shown here only."
   } : {
-    loading:"추천 식단을 구성하고 있어요…", ready:"원하는 날짜의 메뉴를 바꿔 보세요. 하루 가격은 그대로입니다.",
+    loading:"추천 식단을 구성하고 있어요…", ready:"원하는 메뉴를 체크해 주세요.",
     error:"식단을 불러오지 못했어요. 날짜를 확인하고 다시 시도해 주세요.", week:"배송", day:"일차", change:"메뉴 교체",
     meal:"끼", batch:"회 나눔 배송", total:"밀키트 상품 합계", date:"희망일", submitted:"실습 신청 미리보기 번호: ",
     noOrder:"실제 주문·결제·배송은 생성되지 않았습니다. 같은 브라우저에서 마이페이지·관리자페이지 미리보기를 확인할 수 있어요.",
@@ -677,13 +704,68 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const fmt = n => new Intl.NumberFormat(en ? "en-US" : "ko-KR",{style:"currency",currency:"KRW",maximumFractionDigits:0}).format(n);
   const grid=$("plan-grid"), status=$("plan-status"), weeks=$("plan-weeks"), dialog=$("plan-dialog");
   const review=$("plan-review"), submit=$("plan-submit");
-  const state={catalog:[],plan:null,ids:[],active:0,revision:0,reviewed:null};
+  const state={catalog:[],plan:null,ids:[],active:0,revision:0,reviewed:null,preference:"balanced",selected:new Set()};
   function element(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
+  // DESIGN DEMO values (grams per illustrative kit), NOT product facts or dietary prescriptions.
+  const demoNutrition={
+    "pumpkin-porridge":[58,16,13],"oats-yogurt":[49,20,16],"abalone-porridge":[53,23,11],
+    "egg-rice":[56,24,15],"sandwich":[47,25,17],"tofu-porridge":[44,21,14],"rice-ball":[61,21,14],
+    "bibimbap-bowl":[69,26,19],"chicken-bowl":[58,39,16],"tofu-roll":[60,24,17],
+    "abalone-rice":[67,28,14],"salmon-rice":[55,36,24],"japchae-tofu":[62,24,20],
+    "lentil-rice":[65,27,17],"soft-tofu":[48,33,17],"mackerel":[55,34,23],
+    "soybean-stew":[53,25,15],"perilla-mushroom":[57,26,20],"chicken-soup":[56,36,15],
+    "fishcake-soup":[59,23,14],"seafood-pancake":[67,28,23]
+  };
+  const vegetableFocus=new Set(["pumpkin-porridge","oats-yogurt","tofu-porridge","bibimbap-bowl","tofu-roll","japchae-tofu","lentil-rice","soft-tofu","soybean-stew","perilla-mushroom"]);
+  function nutrition(id){const n=demoNutrition[id];return n?{carb:n[0],protein:n[1],fat:n[2],kcal:n[0]*4+n[1]*4+n[2]*9}:null;}
+  function nutritionText(id){const n=nutrition(id);return !n?"":en?"Sample "+n.kcal+" kcal · protein "+n.protein+" g":"예시 "+n.kcal+" kcal · 단백질 "+n.protein+"g";}
+  function updateNutrition(){
+    const panel=$("diet-nutrition");if(!panel||!state.ids.length)return;
+    const rows=[...state.selected].map(i=>nutrition(state.ids[i]));if(!rows.length){panel.hidden=true;return;}if(rows.some(x=>!x)){panel.hidden=true;return;}
+    const sums=rows.reduce((a,n)=>({kcal:a.kcal+n.kcal,carb:a.carb+n.carb,protein:a.protein+n.protein,fat:a.fat+n.fat}),{kcal:0,carb:0,protein:0,fat:0});
+    const values=$("nutrition-values");values.replaceChildren();
+    const cards=[[en?"Weekly total":"일주일 열량",Math.round(sums.kcal).toLocaleString()+" kcal"],[en?"Daily kit average":"하루 평균(키트)",Math.round(sums.kcal/7).toLocaleString()+" kcal"]];
+    for(const [label,value] of cards){const box=element("div",undefined,"nutrition-card");box.append(element("small",label),element("strong",value));values.append(box);}
+    const bar=$("nutrition-macro-bar"),legend=$("nutrition-breakdown");bar.replaceChildren();legend.replaceChildren();
+    for(const [key,label,factor,cls] of [["carb",en?"Carbs":"탄수화물",4,"carb"],["protein",en?"Protein":"단백질",4,"protein"],["fat",en?"Fat":"지방",9,"fat"]]){
+      const percent=sums[key]*factor/sums.kcal*100;
+      const seg=element("span",undefined,"nutrition-segment "+cls);seg.style.width=percent+"%";seg.title=label+" "+Math.round(percent)+"%";bar.append(seg);
+      const box=element("div",undefined,"nutrition-legend "+cls);box.append(element("b",label),element("span",Math.round(sums[key]/7)+" g / "+(en?"day":"일")+" · "+Math.round(percent)+"%"));legend.append(box);
+    }
+    bar.setAttribute("aria-label",en?"Illustrative calorie proportions from carbohydrates, protein and fat":"예시 탄수화물·단백질·지방 열량 비율");panel.hidden=false;
+  }
+  const favoriteMenus={meat:new Set(["chicken-bowl","chicken-soup"]),fish:new Set(["abalone-porridge","abalone-rice","salmon-rice","mackerel","fishcake-soup","seafood-pancake"]),vegetable:vegetableFocus,tofu:new Set(["tofu-porridge","tofu-roll","japchae-tofu","soft-tofu","soybean-stew"])};
+  let savedTaste=null, pendingTaste=null;
+  function preferenceIds(){
+    if(savedTaste&&state.catalog.length){
+      const slots=$("plan-slots").value.split(","),ids=[];
+      const terms=savedTaste.avoid.toLowerCase().split(/[,，;\s]+/).filter(Boolean);
+      for(let day=0;day<7;day++)for(const slot of slots){
+        const all=state.catalog.filter(m=>m.slots.includes(slot));
+        const matching=all.filter(m=>!terms.some(t=>m.name.toLowerCase().includes(t)));
+        if(!matching.length){chatLine(en?"No menu names match all exclusions. Please review your selections manually.":"제외할 메뉴명 조건에 맞는 메뉴가 부족해요. 직접 메뉴를 확인해 주세요.","bot");return null;}
+        const score=m=>savedTaste.favorites.reduce((n,f)=>n+(f==="korean"||favoriteMenus[f]?.has(m.id)?25:0),0)+(savedTaste.goal==="protein"?(nutrition(m.id)?.protein||0):savedTaste.goal==="vegetable"&&vegetableFocus.has(m.id)?25:0);
+        matching.sort((a,b)=>score(b)-score(a));
+        const best=matching.filter(m=>score(m)===score(matching[0]));ids.push(best[day%best.length].id);
+      }
+      return ids;
+    }
+    if(!["protein","vegetable"].includes(state.preference)||!state.catalog.length)return null;
+    const slots=$("plan-slots").value.split(",");const ids=[];
+    for(let day=0;day<7;day++)for(const slot of slots){
+      const pool=state.catalog.filter(m=>m.slots.includes(slot));
+      if(state.preference==="protein")pool.sort((a,b)=>(nutrition(b.id)?.protein||0)-(nutrition(a.id)?.protein||0));
+      else pool.sort((a,b)=>Number(vegetableFocus.has(b.id))-Number(vegetableFocus.has(a.id)));
+      const featured=state.preference==="vegetable"?pool.filter(m=>vegetableFocus.has(m.id)):pool.slice(0,Math.min(5,pool.length));
+      const picks=featured.length?featured:pool;ids.push(picks[(day+(slot==="dinner"?2:0))%picks.length].id);
+    }
+    return ids;
+  }
   const slotLabels={breakfast:en?"Breakfast":"아침",lunch:en?"Lunch":"점심",dinner:en?"Dinner":"저녁"};
   const combos={1:[["breakfast"],["lunch"],["dinner"]],2:[["breakfast","lunch"],["breakfast","dinner"],["lunch","dinner"]],3:[["breakfast","lunch","dinner"]]};
   const count=()=>Number($("plan-meals-per-day").value);
   function updateSlots(){const select=$("plan-slots");select.replaceChildren();for(const slots of combos[count()]){const opt=element("option",slots.map(s=>slotLabels[s]).join(" + "));opt.value=slots.join(",");select.append(opt);}select.selectedIndex=select.options.length-1;}
-  function updatePrices(){ $("plan-week-original").textContent=fmt(70000);$("plan-week-price").textContent=fmt(63000);$("plan-week-info").textContent=en?"7 days · 10% off · Free delivery":"7일 · 10% 할인 · 무료배송"; }
+  function updatePrices(){ $("plan-week-original").textContent=fmt(70000);$("plan-week-price").textContent=fmt(63000);$("plan-week-info").textContent=en?"7+ kits · 10% off · Free delivery":"7개 이상 · 10% 할인 · 무료배송"; }
   function quoteText(plan){return (en?"Normal ":"정상가 ")+fmt(plan.subtotal_price_krw)+" · "+plan.discount_percent+"% "+(en?"off ":"할인 ")+fmt(plan.discount_krw);}
   function payload(ids){return {days:Number(section.querySelector('input[name="plan-duration"]:checked').value),meals_per_day:count(),meal_slots:$("plan-slots").value.split(","),style:$("plan-style").value,start_date:$("plan-start").value||null,menu_ids:ids||null,lang:en?"en":"ko"};}
   function visual(menu){const box=element("div",undefined,"plan-meal-visual");setVisual(box,menu);return box;}
@@ -764,29 +846,56 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       for(let j=0;j<plan.meals_per_day;j++){
         const i=first+j,slot=plan.meals[i].slot,menu=state.catalog.find(x=>x.id===state.ids[i]);if(!menu)continue;
         const tile=element("section",undefined,"plan-meal"),pic=visual(menu),inner=element("div",undefined,"plan-day-copy");
+         tile.classList.toggle("meal-selected",state.selected.has(i));
+         const pick=element("label",undefined,"plan-pick"),check=element("input");check.type="checkbox";check.checked=state.selected.has(i);check.dataset.pickIndex=String(i);check.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+menu.name+" "+(en?"add":"담기"));
+         pick.append(check,element("span",en?"Add":"담기"));inner.append(pick);
+         check.addEventListener("change",()=>{if(check.checked)state.selected.add(i);else state.selected.delete(i);tile.classList.toggle("meal-selected",check.checked);state.revision++;resetReview();updateSelection();});
         inner.append(element("span",slotLabels[slot],"plan-slot"),element("h3",menu.name));
+        const nutrient=element("small",nutritionText(menu.id),"plan-meal-nutrition");inner.append(nutrient);
         const label=element("label",words.change),select=element("select");select.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+words.change);select.dataset.day=String(day);select.dataset.slot=slot;
         state.catalog.filter(m=>m.slots.includes(slot)).forEach(m=>{const opt=element("option",m.name);opt.value=m.id;opt.selected=m.id===menu.id;select.append(opt);});
-        select.addEventListener("change",()=>{state.ids[i]=select.value;resetReview();const chosen=state.catalog.find(m=>m.id===select.value);setVisual(pic,chosen);inner.querySelector("h3").textContent=chosen.name;});
-        label.append(select);inner.append(label);tile.append(pic,inner);group.append(tile);
+        select.addEventListener("change",()=>{state.ids[i]=select.value;state.revision++;resetReview();const chosen=state.catalog.find(m=>m.id===select.value);setVisual(pic,chosen);inner.querySelector("h3").textContent=chosen.name;check.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+chosen.name+" "+(en?"add":"담기"));nutrient.textContent=nutritionText(chosen.id);updateNutrition();});
+        label.append(select);inner.append(label);
+        const chooseBtn=element("button",en?"Choose meal":"메뉴 직접 선택","menu-picker-button");chooseBtn.type="button";
+        chooseBtn.addEventListener("click",()=>{
+          const dlg=$("menu-choice-dialog"),options=$("menu-choice-grid");if(!dlg||!options)return;
+          $("menu-choice-title").textContent=(en?"Day "+day+" · ":day+"일차 · ")+slotLabels[slot];
+          options.replaceChildren();
+          for(const option of state.catalog.filter(m=>m.slots.includes(slot))){
+            const btn=element("button",undefined,"menu-choice-card");btn.type="button";btn.setAttribute("aria-pressed",String(state.ids[i]===option.id));
+            btn.append(visual(option),element("strong",option.name),element("small",nutritionText(option.id),"plan-meal-nutrition"));
+            btn.addEventListener("click",()=>{select.value=option.id;select.dispatchEvent(new Event("change",{bubbles:true}));dlg.close();chooseBtn.focus();});
+            options.append(btn);
+          }
+          dlg.showModal();
+        });
+        inner.append(chooseBtn);tile.append(pic,inner);group.append(tile);
       }card.append(group);grid.append(card);
     }
-    $("plan-price").textContent=words.total+" · "+fmt(plan.total_price_krw);
-    $("plan-discount-summary").textContent=quoteText(plan);$("plan-shipping-note").textContent=plan.shipping_fee_krw===0?(en?"Free delivery: ₩0":"무료배송 · 배송비 0원"):(en?"Weekly shipping quoted separately":"주간 배송비 별도 확인");
-    $("plan-batch-summary").textContent=plan.meal_count+words.meal+" · "+plan.delivery_batches.length+words.batch;
-    $("plan-summary").hidden=false;review.disabled=false;
+    $("plan-summary").hidden=false;updateSelection();
+  }
+  function updateSelection(){
+    if(!state.plan)return;
+    const plan=state.plan,n=state.selected.size,unit=plan.unit_price_krw||10000,min=plan.discount_min_quantity||7,percent=n>=min?(plan.quantity_discount_percent||10):0;
+    const subtotal=n*unit,discount=Math.floor(subtotal*percent/100),total=subtotal-discount;
+    $("plan-selection-count").textContent=(en?"Selected ":"선택한 밀키트 ")+n+(en?" kits":"개")+" · "+fmt(total);
+    $("plan-price").textContent=(en?"Selected total":"선택 금액")+" · "+fmt(total);
+    $("plan-discount-summary").textContent=(en?"Regular price ":"정상가 ")+fmt(subtotal)+" · "+(percent?(en?"10% off ":"10% 할인 ")+fmt(discount):(en?"10% off 7+ kits":"7개 이상 10% 할인"));
+    $("plan-shipping-note").textContent=en?"Free delivery: ₩0":"무료배송 · 배송비 0원";
+    $("plan-batch-summary").textContent=n+(en?" kits selected":"개 선택");
+    review.disabled=n===0||$("plan-generate").disabled;updateNutrition();
   }
   async function generate(preserve=false) {
     const rev=++state.revision;
-    review.disabled=true; $("plan-generate").disabled=true; resetReview(); status.textContent=words.loading;
+    review.disabled=true; $("plan-generate").disabled=true; resetReview(); status.classList.remove("plan-ready");status.textContent=words.loading;
     try {
-      const data=payload(preserve&&state.ids.length===count()*Number(section.querySelector('input[name="plan-duration"]:checked').value)?state.ids:null);
+      const data=payload(preserve&&state.ids.length===count()*Number(section.querySelector('input[name="plan-duration"]:checked').value)?state.ids:preferenceIds());
       const plan=await request("preview",data);
       if(rev!==state.revision)return;
-      state.plan=plan; state.ids=[...plan.menu_ids]; state.active=Math.min(preserve?state.active:0,plan.delivery_batches.length-1);
-      $("plan-start").value=plan.start_date;status.textContent=words.ready; draw();
+      state.plan=plan; if(!preserve)state.selected.clear(); state.ids=[...plan.menu_ids]; state.active=Math.min(preserve?state.active:0,plan.delivery_batches.length-1);
+      $("plan-start").value=plan.start_date;status.textContent=words.ready;status.classList.add("plan-ready"); draw();
     } catch {if(rev===state.revision){state.plan=null;grid.replaceChildren();weeks.replaceChildren();$("plan-summary").hidden=true;status.textContent=words.error;}}
-    finally {if(rev===state.revision)$("plan-generate").disabled=false;}
+    finally {if(rev===state.revision){$("plan-generate").disabled=false;updateSelection();}}
   }
   function packing(plan) {
     $("plan-review-total").textContent=words.total+" "+fmt(plan.total_price_krw)+" · "+plan.meal_count+words.meal+" · "+quoteText(plan);
@@ -806,14 +915,16 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   $("plan-style").addEventListener("change",()=>generate());
   $("plan-start").addEventListener("change",()=>generate(true));
   $("plan-generate").addEventListener("click",()=>generate());
+  $("plan-select-all").addEventListener("click",()=>{if(!state.plan||$("plan-generate").disabled)return;state.selected=new Set(state.ids.map((_,i)=>i));state.revision++;resetReview();draw();});
+  $("plan-clear-all").addEventListener("click",()=>{if(!state.plan||$("plan-generate").disabled)return;state.selected.clear();state.revision++;resetReview();draw();});
   review.addEventListener("click",async()=>{
-    if(!state.plan)return;review.disabled=true;resetReview();
-    const rev=state.revision;const chosen=payload(state.ids.slice());
+    if(!state.plan||!state.selected.size)return;review.disabled=true;resetReview();
+    const rev=state.revision;const chosen={...payload(state.ids.slice()),selected_indices:[...state.selected].sort((a,b)=>a-b)};
     try {
       const plan=await request("preview",chosen);if(rev!==state.revision)return;
       state.reviewed={...chosen,menu_ids:plan.menu_ids,start_date:plan.start_date};packing(plan);submit.disabled=false;dialog.showModal();
     } catch {status.textContent=words.error;}
-    finally {review.disabled=false;}
+    finally {review.disabled=!state.selected.size;}
   });
   submit.addEventListener("click",async()=>{
     if(!state.reviewed||!$("plan-confirm").checked){$("plan-receipt").textContent=words.review;return;}
@@ -832,11 +943,83 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       location.assign("/my-page?lang="+lang);
     } catch {$("plan-receipt").textContent=words.error;submit.disabled=false;}
   });
+  const chat=$("diet-conversation"),questionForm=$("diet-question-form"),questionInput=$("diet-question");
+  const goalNames=en?{balanced:"Balanced variety",protein:"Protein-focused",vegetable:"Vegetable-focused",manual:"Build my own"}:{balanced:"균형 잡힌 식단",protein:"단백질 중심 식단",vegetable:"채소 중심 식단",manual:"원하는 메뉴 직접 구성"};
+  const greeting=en?"Hello! Choose a meal style or tell me your preferred meals per day.":"안녕하세요! 어떤 식단을 원하시나요? 원하는 메뉴 스타일과 끼니 수를 말씀해 주세요.";
+  function chatLine(text,who){if(!chat)return;chat.append(element("p",text,who==="user"?"diet-chat-user":"diet-chat-bot"));chat.scrollTop=chat.scrollHeight;}
+  function chooseDiet(goal,display,meals=null){
+    if(!chat||!state.catalog.length){chatLine(en?"The menu is loading. Try again in a moment.":"메뉴를 불러오는 중이에요. 잠시 후 다시 선택해 주세요.","bot");return;}
+    chatLine(display||goalNames[goal],"user");
+    if(meals){$("plan-meals-per-day").value=String(meals);updateSlots();updatePrices();}
+    savedTaste=null;
+    state.preference=goal==="manual"?"balanced":goal;
+    section.querySelectorAll("[data-diet-goal]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.dietGoal===goal)));
+    $("custom-mode")?.click();
+    if(goal==="manual"&&!meals&&state.plan){chatLine(en?"Select a meal card to change the current plan. Sample nutrition updates below.":"현재 식단의 메뉴 카드를 직접 바꿔 주세요. 아래 예시 영양 그래프도 같이 바뀝니다.","bot");return;}
+    chatLine(en?"Preparing your "+goalNames[goal]+" plan. Choose other dishes anytime. Nutrition values are illustrative.":goalNames[goal]+"으로 일주일 식단을 구성할게요. 아래에서 메뉴를 바꾸고 예시 영양 수치를 비교해 보세요.","bot");
+    generate();
+  }
+  section.querySelectorAll("[data-diet-goal]").forEach(b=>b.addEventListener("click",()=>chooseDiet(b.dataset.dietGoal)));
+  if(questionInput)questionInput.placeholder=en?"e.g. Protein-focused, 2 meals per day":"예: 단백질 위주로 하루 2끼";
+  if(questionForm)questionForm.addEventListener("submit",e=>{
+    e.preventDefault();const q=questionInput.value.trim();if(!q)return;questionInput.value="";
+    const t=q.toLowerCase();
+    if(/알레르|당뇨|질환|진단|치료|임신|저체중|고혈압|신장|allerg|diabet|pregnan|kidney|disease|treat/i.test(t)){chatLine(en?"Actual ingredients and nutrition must be verified before planning for a medical condition or allergy. Please use the ordinary menu choices.":"질환이나 알레르기에 맞춘 식단은 실제 원재료와 영양성분 확인이 필요해요. 현재는 일반 식단의 메뉴 선택만 지원합니다.","bot");return;}
+    const match=t.match(/(?:하루\s*)?([123])\s*(?:끼|meal)/i);
+    let meals=match?Number(match[1]):/한\s*끼|one meal/.test(t)?1:/두\s*끼|two meals/.test(t)?2:/세\s*끼|three meals/.test(t)?3:null;
+    let goal=/단백질|protein/.test(t)?"protein":/채소|야채|vegetable/.test(t)?"vegetable":/직접|manual|own/.test(t)?"manual":/균형|골고루|balanced|variety/.test(t)?"balanced":null;
+    if(goal||meals){chooseDiet(goal||"balanced",q,meals);if(/칼로리|kcal|calorie/.test(t))chatLine(en?"Exact calorie targets are not supported until nutrition is verified.":"정확한 칼로리 목표 맞춤은 실제 영양성분 확인 후 지원할 예정이에요.","bot");}
+    else{chatLine(q,"user");chatLine(en?"This preview supports balanced, protein-focused, vegetable-focused or manual plans, plus 1–3 meals per day.":"현재 베타는 균형·단백질·채소·직접 구성과 하루 1~3끼 선택을 지원해요. 원하시는 유형을 골라 주세요.","bot");}
+  });
+  async function applySavedTaste(pref){
+    if(!state.catalog.length){chatLine(en?"Menu is loading. Please try again.":"메뉴를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.","bot");return;}
+    savedTaste=pref;state.preference=pref.goal;
+    $("plan-meals-per-day").value=String(pref.slots.length);updateSlots();$("plan-slots").value=pref.slots.join(",");updatePrices();
+    $("custom-mode")?.click();
+    chatLine(en?"Using your saved meal preferences":"등록한 나의 설계 취향으로 추천해 주세요.","user");
+    chatLine(en?"I prioritize your favorite menu types and meal times. Spice and ingredients need separate verification; nutrition is illustrative.":"선호 메뉴와 식사 시간대를 반영해 추천합니다. 맵기와 원재료는 별도 확인이 필요하며 영양 수치는 예시입니다.","bot");
+    await generate();
+  }
+  function showTasteRecommendations(pref){
+    const panel=$("design-recommendations"),grid=$("design-rec-grid"),note=$("design-rec-note"),add=$("design-rec-add"),total=$("design-rec-total");if(!panel)return;
+    panel.hidden=false;grid.replaceChildren();
+    const terms=pref.avoid.toLowerCase().split(/[,，;\s]+/).filter(Boolean),allowed=state.catalog.filter(m=>pref.slots.some(slot=>m.slots.includes(slot))&&!terms.some(t=>m.name.toLowerCase().includes(t)));
+    const score=m=>pref.favorites.reduce((n,f)=>n+(f==="korean"||favoriteMenus[f]?.has(m.id)?25:0),0)+(pref.goal==="protein"?(nutrition(m.id)?.protein||0):pref.goal==="vegetable"&&vegetableFocus.has(m.id)?25:0);
+    const ranked=[...allowed].sort((a,b)=>score(b)-score(a));const picks=[];
+    for(let i=0;i<3;i++){const slot=pref.slots[i%pref.slots.length];const item=ranked.find(m=>!picks.some(x=>x.menu.id===m.id)&&m.slots.includes(slot))||ranked.find(m=>!picks.some(x=>x.menu.id===m.id));if(!item)break;picks.push({menu:item,slot:item.slots.includes(slot)?slot:pref.slots.find(s=>item.slots.includes(s))});}
+    note.textContent=picks.length===3?(en?"Three meal kits based on your choices. Nutrition is illustrative; verify ingredients and spice separately.":"입력하신 취향을 바탕으로 기존 밀키트 3가지를 추천해 드려요. 영양은 예시이며 맵기·원재료는 확인이 필요합니다."):(en?"Fewer options match the menu names and meal times. Edit your choices for more.":"선택한 시간대 및 제외 메뉴명 조건에 맞는 메뉴가 적어요. 취향을 수정하면 더 확인할 수 있어요.");
+    const checks=[];
+    for(const [index,item] of picks.entries()){
+      const card=element("article",undefined,"design-rec-card"),photo=visual(item.menu);photo.classList.add("design-rec-photo");
+      const label=element("label",undefined,"design-rec-check"),check=element("input");check.type="checkbox";check.checked=true;check.setAttribute("aria-label",item.menu.name+(en?" select":" 선택"));label.append(check,element("span",en?"Select":"담기"));
+      const badge=element("small",(en?"Pick ":"추천 ")+(index+1)+" · "+slotLabels[item.slot],"design-rec-badge");
+      card.append(photo,badge,element("h4",item.menu.name),element("small",nutritionText(item.menu.id),"plan-meal-nutrition"),element("strong",fmt(10000)),label);grid.append(card);checks.push({check,...item});
+    }
+    function update(){const n=checks.filter(x=>x.check.checked).length;total.textContent=(en?"Selected ":"선택한 메뉴 ")+n+(en?" kits · ":"개 · ")+fmt(n*10000);add.disabled=n===0;}
+    for(const x of checks)x.check.addEventListener("change",update);update();
+    add.onclick=async()=>{
+      const chosen=checks.filter(x=>x.check.checked);if(!chosen.length)return;add.disabled=true;
+      await applySavedTaste(pref);
+      if(!state.plan){note.textContent=words.error;update();return;}
+      state.selected.clear();for(const x of chosen){const i=state.plan.meals.findIndex((m,i)=>m.slot===x.slot&&!state.selected.has(i));if(i<0)continue;state.ids[i]=x.menu.id;state.selected.add(i);}
+      if(!state.selected.size){note.textContent=words.error;update();return;}
+      state.revision++;resetReview();draw();location.hash="meal-plan";review.click();update();
+    };
+    requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
+  }
+  window.addEventListener("hansang-preview-taste",e=>{if(state.catalog.length)showTasteRecommendations(e.detail);else pendingTaste=e.detail;});
+  $("diet-new")?.addEventListener("click",()=>{chat.replaceChildren(element("p",greeting,"diet-chat-bot"));section.querySelectorAll("[data-diet-goal]").forEach(b=>b.setAttribute("aria-pressed","false"));});
   (async()=>{
     try {
       const response=await fetch("/item/meal-plan/catalog?lang="+(en?"en":"ko"));
       if(!response.ok)throw new Error("Catalog unavailable");
       state.catalog=(await response.json()).menus;
+      if(pendingTaste){const pref=pendingTaste;pendingTaste=null;showTasteRecommendations(pref);await generate();return;}
+      const url=new URL(location.href);
+      if(url.searchParams.get("taste")==="1"&&["#meal-plan","#my-design"].includes(location.hash)){
+        url.searchParams.delete("taste");history.replaceState(null,"",url.pathname+url.search+url.hash);
+        try{const r=await fetch("/account/preferences",{credentials:"same-origin"});const data=await r.json();if(r.ok&&data.preferences){if(location.hash==="#my-design"){showTasteRecommendations(data.preferences);await generate();}else await applySavedTaste(data.preferences);return;}}catch{}
+      }
       await generate();
     } catch {status.textContent=words.error;}
   })();
@@ -870,7 +1053,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const views=[...document.querySelectorAll('main>[data-store-view]')];
   if(!views.length)return;
   const registered=new Set(views.map(v=>v.dataset.storeView));
-  const aliases={'weekly-menu':'meal-plan','delivery':'home','support-question':'phone-assistant','meals':'meal-plan','inquiries':'community','spec-guide':'phone-assistant','recommend':'meal-plan','main':'home'};
+  const aliases={'seoul-branches':'home','weekly-menu':'meal-plan','delivery':'home','support-question':'phone-assistant','meals':'meal-plan','inquiries':'community','spec-guide':'phone-assistant','recommend':'meal-plan','main':'home'};
   function selectedView(){const hash=location.hash.slice(1);return registered.has(hash)?hash:aliases[hash]||'home';}
   function showPage(){
     const page=selectedView();
@@ -881,8 +1064,12 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     if(location.hash==='#support-question') {
       requestAnimationFrame(()=>document.getElementById('support-question')?.focus({preventScroll:true}));
     }
-    window.scrollTo({top:0,left:0,behavior:'instant'});
-    requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});window.dispatchEvent(new Event('resize'));});
+    if(location.hash==='#seoul-branches'){
+      requestAnimationFrame(()=>{document.getElementById('seoul-branches')?.scrollIntoView({block:'start',behavior:'smooth'});window.dispatchEvent(new Event('resize'));});
+    }else{
+      window.scrollTo({top:0,left:0,behavior:'instant'});
+      requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});window.dispatchEvent(new Event('resize'));});
+    }
   }
   window.addEventListener('hashchange',showPage);
   document.addEventListener('click',event=>{
@@ -927,7 +1114,7 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
   const desc=document.querySelector("#home .hero-description");
   if(!desc)return;
   const en=document.documentElement.lang==="en";
-  const lines=en?["Even when dining alone,","KRW 10,000 per day","Give yourself","the gift of a healthy meal!"]:["혼밥도 외롭지 않게","하루 10,000원","건강식을 자신에게","선물하세요!"];
+  const lines=en?["Even when dining alone,","KRW 10,000 per kit","Give yourself","the gift of a healthy meal!"]:["혼밥도 외롭지 않게","한 끼 10,000원","건강식을 자신에게","선물하세요!"];
   desc.classList.add("hero-gift-message");
   desc.replaceChildren(...lines.map((line,i)=>{const span=document.createElement("span");span.textContent=line;span.className="hero-gift-line"+(i===1?" hero-gift-price":"")+(i===3?" hero-gift-final":"");return span;}));
 })();
@@ -973,14 +1160,33 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
 
 {const label=document.querySelector("#home .hero-benefits>span:nth-child(3) small");if(label)label.textContent=document.documentElement.lang==="en"?"Free delivery":"전 상품 무료배송";}
 
-// Local nationwide delivery coverage illustration; no address or third-party request.
-for(const panel of document.querySelectorAll(".delivery-coverage")){
- const status=panel.querySelector(".coverage-status");
- panel.querySelectorAll(".coverage-region").forEach(btn=>btn.addEventListener("click",()=>{
-  const index=btn.dataset.coverageIndex;
-  panel.querySelectorAll(".coverage-region").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
-  panel.querySelectorAll(".coverage-pin").forEach(p=>p.classList.toggle("selected",p.dataset.coveragePin===index));
-  const en=document.documentElement.lang==="en";
-  status.textContent=en?btn.dataset.coverageEn+" · free delivery planned":btn.dataset.coverageKo+" · 무료배송 예정";
- }));
-}
+
+
+// Seoul district picker with official Kakao Map search URL; no fabricated branch addresses.
+(()=>{
+ const select=document.querySelector("#seoul-district-select"),map=document.querySelector(".seoul-district-map");if(!select||!map)return;
+ const en=document.documentElement.lang==="en",name=document.querySelector("#seoul-branch-name"),status=document.querySelector("#seoul-branch-status"),kakao=document.querySelector("#seoul-kakao-link"),plan=document.querySelector("#seoul-plan-link"),regionNote=document.querySelector("#build-region-note");
+ for(const opt of select.options)opt.textContent=en?opt.dataset.en:opt.dataset.ko;
+ const paths=[...map.querySelectorAll(".seoul-district")];
+ function choose(code){
+  select.value=code;const opt=select.selectedOptions[0];if(!opt)return;
+  paths.forEach(p=>{p.classList.toggle("selected",p.dataset.district===code);p.setAttribute("aria-pressed",String(p.dataset.district===code));});
+  const ko=opt.dataset.ko,local=en?opt.dataset.en:ko;
+  name.textContent=code?(en?"Hansang "+local+" · candidate location":"한상 "+local+" 지점 후보"):(en?"Proposed Hansang location":"한상 지점 후보 지역");
+  status.textContent=code?(en?"Actual branch address not confirmed.":"실제 지점 주소는 아직 확정되지 않았습니다."):(en?"Choose a district.":"지역을 선택해 주세요.");
+  kakao.href="https://map.kakao.com/link/search/"+encodeURIComponent(code?"서울 "+ko:"서울특별시");
+  if(regionNote){regionNote.hidden=!code;regionNote.textContent=code?(en?"Selected area (preview): ":"선택 지역 (미리보기): ")+local:"";}
+ }
+ for(const p of paths){p.addEventListener("click",()=>choose(p.dataset.district));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(p.dataset.district);}});}
+ select.addEventListener("change",()=>choose(select.value));
+ plan.addEventListener("click",()=>{document.querySelector("#custom-mode")?.click();});
+})();
+(()=>{
+ const section=document.querySelector("#meal-plan"),rec=document.querySelector("#recommended-mode"),custom=document.querySelector("#custom-mode"),note=document.querySelector("#build-mode-note");
+ if(!section||!rec||!custom||!note)return;
+ const en=document.documentElement.lang==="en";
+ function mode(direct){section.classList.toggle("custom-build",direct);rec.setAttribute("aria-pressed",String(!direct));custom.setAttribute("aria-pressed",String(direct));note.textContent=direct?(en?"1. Meals and time · 2. Delivery date · 3. Pick dishes · 4. Review cart":"1. 끼니·시간 선택  →  2. 배송 희망일  →  3. 메뉴 직접 선택  →  4. 장바구니"):(en?"Replace dishes in the recommended plan.":"추천 식단에서 원하는 메뉴를 바꿀 수 있어요.");}
+ rec.addEventListener("click",()=>mode(false));custom.addEventListener("click",()=>mode(true));mode(false);
+})();
+
+

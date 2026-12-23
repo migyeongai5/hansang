@@ -10,7 +10,7 @@ class ItemModel(BaseModel):
 # One-person meal-plan preview; no personal or payment information.
 from datetime import date
 from typing import Literal
-from pydantic import StrictBool
+from pydantic import StrictBool, StrictInt
 
 class MealPlanModel(BaseModel):
     days: Literal[7]
@@ -19,6 +19,7 @@ class MealPlanModel(BaseModel):
     style: Literal["variety", "rice", "soup"] = "variety"
     start_date: date | None = None
     menu_ids: list[str] | None = Field(default=None, max_length=21)
+    selected_indices: list[StrictInt] | None = Field(default=None, min_length=1, max_length=21)
     lang: Literal["ko", "en"] = "ko"
 
 class MealPlanRequestPreviewModel(MealPlanModel):
