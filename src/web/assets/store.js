@@ -1107,12 +1107,12 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   showPage();
 })();
 
-// Apply the same vector lemon mark to each mascot, without changing the original art.
+// Apply the cutlery hat mark to each mascot, preserving the original character art.
 for(const img of document.querySelectorAll('img[src*="hansang-table-robot.png"]')){
   if(img.parentElement.classList.contains('hansang-mascot-frame'))continue;
   const frame=document.createElement('i');frame.className='hansang-mascot-frame';img.before(frame);frame.append(img);
-  const badge=document.createElementNS('http://www.w3.org/2000/svg','svg');badge.setAttribute('class','hansang-mascot-badge');badge.setAttribute('viewBox','0 0 72 56');badge.setAttribute('aria-hidden','true');badge.setAttribute('focusable','false');
-  badge.innerHTML='<ellipse cx="36" cy="28" rx="35" ry="27" fill="#F7ECD6"/><path d="M10 31C7 24 11 15 20 9s23-7 35 1l8 2-2 8c6 13-3 26-15 31-11 5-24 3-32-3l-8-3 3-8z" fill="#F4CD38"/><path d="M43 9C47 1 58 0 65 4c-4 8-11 12-22 5z" fill="#327948"/><path d="M16 28c0-6 4-11 9-14" fill="none" stroke="#FFF4AF" stroke-width="4" stroke-linecap="round"/>';frame.append(badge);
+  const badge=document.createElementNS('http://www.w3.org/2000/svg','svg');badge.setAttribute('class','hansang-mascot-badge');badge.setAttribute('viewBox','0 0 106 54');badge.setAttribute('aria-hidden','true');badge.setAttribute('focusable','false');
+  badge.innerHTML='<rect x="1" y="1" width="104" height="52" rx="20" fill="#F7ECD6"/><g stroke-linecap="round" stroke-linejoin="round"><ellipse cx="38" cy="16" rx="8" ry="11" fill="#B89460" stroke="#8A6742" stroke-width="1.8"/><path d="M38 27v20" stroke="#96754B" stroke-width="4.5"/><path d="M61 6v42M70 6v42" stroke="#77533C" stroke-width="4"/></g>';frame.append(badge);
 }
 
 // Individual color letters are kept as readable text in the wordmark.
