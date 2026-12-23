@@ -1091,3 +1091,14 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 #home .hero-benefits>span:nth-child(n) strong{color:#272018;background:none;padding:0}
 #home .hero-benefits>span:nth-child(n) small{color:#30261f}
 #home .hero-benefits .hero-discount-blue{color:#1553a1}
+
+/* Five distinct, reference-inspired Hansangbot inquiry colors. */
+.support-quick [data-support-topic="price"]{--topic-color:#c1b4e6}
+.support-quick [data-support-topic="menu"]{--topic-color:#ffeba6}
+.support-quick [data-support-topic="delivery"]{--topic-color:#f9c8b5}
+.support-quick [data-support-topic="account"]{--topic-color:#f66c33}
+.support-quick [data-support-topic="other"]{--topic-color:#afcae4}
+.support-quick [data-support-topic]{background:var(--topic-color);border-color:var(--topic-color);color:#272018;font-weight:750}
+.support-quick [data-support-topic]:hover{filter:brightness(.96)}
+.support-quick [data-support-topic][aria-pressed="true"]{background:var(--topic-color)!important;border-color:#272018!important;color:#272018!important;box-shadow:0 0 0 1px #272018 inset}
+.support-quick [data-support-topic]:focus-visible{outline:2px solid #235d3b;outline-offset:3px}
