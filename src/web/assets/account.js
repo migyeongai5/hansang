@@ -18,7 +18,7 @@ if (form && form.dataset.endpoint) {
       const lang=en?"en":"ko";
       if(form.dataset.endpoint.endsWith("/signup")){const pending=sessionStorage.getItem("hansang-pending-taste");location.assign("/login?lang="+lang+"&registered=1"+(pending?"&next=taste":""));return;}
       const next=new URLSearchParams(location.search).get("next");
-      location.assign("/my-page?lang="+lang+(next==="taste"?"#member-taste":""));
+      location.assign(result.role==="admin"&&next==="/admin"?"/admin?lang="+lang:"/my-page?lang="+lang+(next==="taste"?"#member-taste":""));
     }catch(error){status.textContent=error.message;status.hidden=false;}
     finally{button.disabled=false;}
   });
@@ -56,7 +56,7 @@ if(logout)logout.addEventListener("click",async()=>{
   const actions=el("div",undefined,"member-cart-actions");actions.append(link());
   const remove=button(en?"Remove":"삭제","button",async()=>{remove.disabled=true;try{await post("/account/cart/remove",{});show(null);}catch(e){target.append(el("p",e.message));remove.disabled=false;}});
   actions.append(remove);target.append(actions);
-  const rows=[[en?"Regular price":"정상가",money(plan.subtotal_price_krw)],[en?"Quantity discount ("+plan.discount_percent+"%)":"수량 할인 ("+plan.discount_percent+"%)","−"+money(plan.discount_krw)],[en?"Delivery":"배송비",en?"Free":"무료배송"],[en?"Total":"결제 예정 금액",money(plan.total_price_krw)]];
+  const rows=[[en?"Product total":"상품 금액",money(plan.subtotal_price_krw)],[en?"Delivery":"배송비",en?"Free":"무료배송"],[en?"Total":"결제 예정 금액",money(plan.total_price_krw)]];
   const summary=el("dl",undefined,"member-payment-summary");for(const [k,v] of rows)summary.append(el("dt",k),el("dd",v));checkout.append(summary);
   const status=el("p",en?"Test only. No payment or order is processed.":"실제 결제 및 주문은 진행되지 않습니다.");status.setAttribute("role","status");
   const pay=button(en?"Preview payment":"결제 미리보기","order-button",async()=>{pay.disabled=true;try{const r=await post("/account/checkout-preview",{lang});if(!r.preview_only||r.charged!==false||r.order_created!==false)throw new Error("Unexpected response");status.textContent=(en?"Payment preview confirmed: ":"결제 미리보기 완료: ")+money(r.total_price_krw)+(en?". No charge made.":" · 실제 청구 없음");}catch(e){status.textContent=e.message;}finally{pay.disabled=false;}});
@@ -136,4 +136,95 @@ if(form){
    if(saved)summary();else render();status.textContent="";
  }catch(e){status.textContent=e.message;started=false;}}
  if(publicView)window.addEventListener("hashchange",start);start();
+})();
+
+
+// Administrator-only dashboard; the server still authorizes every write.
+(()=>{
+ const root=document.querySelector("#admin-dashboard"), panels=document.querySelector("#admin-panels");
+ if(!root||!panels)return;
+ const tr=(ko,enText)=>en?enText:ko;
+ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ const btn=(label,cls,fn)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",fn);return b;};
+ const money=n=>new Intl.NumberFormat(en?"en-US":"ko-KR",{style:"currency",currency:"KRW"}).format(Number(n));
+ const request=async(path,method="GET",data)=>{
+  const r=await fetch(path,{method,credentials:"same-origin",headers:{"Accept":"application/json",...(data?{"Content-Type":"application/json"}:{})},...(data?{body:JSON.stringify(data)}:{})});
+  if(!r.ok){throw new Error(r.status===401?tr("다시 로그인해 주세요.","Please sign in again."):r.status===403?tr("관리자 권한이 필요합니다.","Administrator access required."):r.status===404?tr("데이터가 없습니다.","Record not found."):tr("데이터베이스 또는 입력값을 확인하세요. (","Check database or input. (")+r.status+")");}
+  return r.json();
+ };
+ function build(kind){
+  const item=kind==="item", singular=item?tr("상품","Product"):tr("게시글","Post");
+  const box=el("section",undefined,"cart-box admin-panel");
+  const header=el("div",undefined,"admin-panel-head");
+  header.append(el("h2",item?tr("상품 관리 (Supabase)","Product records (Supabase)"):tr("게시판 관리 (Supabase)","Board records (Supabase)")));
+  const status=el("p",tr("목록을 불러오는 중…","Loading records…"),"admin-status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+  const note=el("p",item?tr("기존 상품 DB CRUD 실습 화면입니다. 한상 고객용 고정 식단 카탈로그와는 아직 별도로 관리됩니다.","Existing product database CRUD. The customer meal-plan catalog is still separate."):tr("게시글 제목과 내용 관리. 게시판 분류 컬럼이 아직 없어 현재는 분류 없이 저장합니다.","Manage title and content. Category column is not connected; records are saved without it."),"demo-note");
+  const form=el("form",undefined,"admin-editor");form.hidden=true;
+  const editing=el("h3");form.append(editing);
+  const fields={};
+  function field(key,label,tag="input",type="text"){
+   const l=el("label",label);const input=el(tag);input.name=key;input.required=true;
+   if(tag==="input")input.type=type;
+   if(tag==="textarea")input.rows=4;
+   l.append(input);form.append(l);fields[key]=input;return input;
+  }
+  if(item){
+   field("name",tr("상품명","Product name")).maxLength=120;
+   const price=field("price",tr("DB 상품 가격 (원)","Database unit price (KRW)"),"input","number");price.min="0";price.max="2147483647";price.step="1";
+   const rate=field("rate",tr("비율 (기존 DB 필드)","Rate (existing DB field)"),"input","number");rate.min="0";rate.max="999.99";rate.step=".01";
+  } else {
+   field("title",tr("제목","Title")).maxLength=180;
+   field("content",tr("내용","Content"),"textarea").maxLength=4000;
+  }
+  const controls=el("div",undefined,"admin-form-actions"),submit=el("button",tr("저장","Save"),"order-button");submit.type="submit";
+  controls.append(submit,btn(tr("취소","Cancel"),"add",()=>{form.hidden=true;editingId=null;}));form.append(controls);
+  const list=el("div",undefined,"admin-list");let editingId=null,busy=false;
+  const refresh=btn(tr("새로고침","Refresh"),"add",load);
+  const add=btn(tr("새 "+singular+" 등록","Add "+singular),"order-button",()=>openEditor(null));
+  header.append(refresh,add);box.append(header,note,status,form,list);panels.append(box);
+  function openEditor(row){
+   editingId=row?String(row.id):null;
+   editing.textContent=editingId?tr(singular+" 수정","Edit "+singular):tr(singular+" 등록","Add "+singular);
+   for(const key of Object.keys(fields))fields[key].value=row?.[key]??(key==="price"?10000:key==="rate"?1:"");
+   form.hidden=false;Object.values(fields)[0].focus();
+  }
+  async function load(){
+   refresh.disabled=true;status.textContent=tr("목록을 불러오는 중…","Loading records…");
+   try{
+    const rows=await request("/"+kind+"/getall");
+    if(!Array.isArray(rows))throw Error(tr("목록 형식 오류","Unexpected list format"));
+    document.querySelector("#admin-"+kind+"-count").textContent=String(rows.length);
+    list.replaceChildren();
+    if(!rows.length)list.append(el("p",tr("등록된 데이터가 없습니다.","No records yet."),"demo-note"));
+    for(const row of rows){
+     if(row.id==null)continue;
+     const r=el("article",undefined,"admin-row");const info=el("div",undefined,"admin-row-info");
+     info.append(el("strong",String(item?row.name??"—":row.title??"—")));
+     if(item)info.append(el("small",money(row.price)+" · "+tr("비율 ","Rate ")+String(row.rate??"—")));
+     else {const d=el("details");d.append(el("summary",tr("내용 보기","View content")),el("p",String(row.content??"")));info.append(d);}
+     const actions=el("div",undefined,"admin-row-actions");
+     actions.append(btn(tr("수정","Edit"),"add",()=>openEditor(row)),btn(tr("삭제","Delete"),"admin-danger",async()=>{
+      if(busy||!confirm(tr("이 "+singular+"을(를) DB에서 삭제할까요? 복구할 수 없을 수 있습니다.","Permanently delete this record?")))return;
+      busy=true;
+      try{await request("/"+kind+"/delete/"+encodeURIComponent(String(row.id)),"DELETE");form.hidden=true;editingId=null;await load();status.textContent=tr("삭제 완료","Deleted");}catch(e){status.textContent=e.message;}finally{busy=false;}
+     }));
+     r.append(info,actions);list.append(r);
+    }
+    status.textContent=tr("총 "+rows.length+"건",rows.length+" records");
+   }catch(e){status.textContent=e.message;document.querySelector("#admin-"+kind+"-count").textContent="—";}
+   finally{refresh.disabled=false;}
+  }
+  form.addEventListener("submit",async(e)=>{
+   e.preventDefault();if(busy)return;
+   const data={};for(const [k,v] of Object.entries(fields))data[k]=k==="price"||k==="rate"?Number(v.value):v.value.trim();
+   if(Object.values(data).some(x=>typeof x==="string"&&!x)){status.textContent=tr("필수 입력값을 확인해 주세요.","Fill in all required fields.");return;}
+   busy=true;submit.disabled=true;
+   try{await request("/"+kind+(editingId?"/modify/"+encodeURIComponent(editingId):"/create"),editingId?"PUT":"POST",data);editingId=null;form.hidden=true;await load();status.textContent=tr("저장 완료","Saved");}
+   catch(e){status.textContent=e.message;}
+   finally{busy=false;submit.disabled=false;}
+  });
+  load();
+ }
+ build("item");build("board");
+ const pending=el("section",undefined,"cart-box admin-panel");pending.append(el("h2",tr("주문·배송 관리","Orders & delivery")),el("p",tr("주문 데이터베이스, 실제 결제 및 배송은 연동 준비 중입니다. SQL과 회원 식별 방식이 확정된 뒤 연결합니다.","Order storage, payments and delivery are pending. Connect after schema and customer identity are finalized."),"demo-note"));panels.append(pending);
 })();

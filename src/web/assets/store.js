@@ -516,7 +516,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
     ko: {
       greeting: "안녕하세요! 한상봇이에요. 무엇을 도와드릴까요? 😊",
       topics: [
-        ["price", "가격문의", "밀키트 1개 10,000원입니다.\n7개 이상 구매 시 10% 할인 (7개는 63,000원).\n한상은 배송비가 무료입니다.", [["일주일 식단 보기", "#meal-plan"]]],
+        ["price", "가격문의", "밀키트 1개 10,000원입니다.\n수량과 관계없이 개당 가격은 동일합니다.\n한상은 배송비가 무료입니다.", [["일주일 식단 보기", "#meal-plan"]]],
         ["menu", "메뉴문의", "한식 건강식단을 일주일 단위로 구성할 수 있어요. 나만의 밀키트에서 아침·점심·저녁을 살펴보고 원하는 메뉴로 교체해 보세요. 실제 원재료·알레르기·영양 정보는 추후 확인이 필요합니다.", [["나만의 밀키트 보기", "#meal-plan"]]],
         ["delivery", "배송문의", "한상 밀키트는 무료배송입니다. 실제 배송 지역과 일정은 확정 전 확인이 필요합니다.", [["일주일 식단 보기", "#meal-plan"]]],
         ["account", "계정문의", "회원가입, 로그인, 마이페이지는 아래에서 확인할 수 있어요. 현재 로컬 테스트 가입·로그인은 이용할 수 있으며 실제 주문·결제는 준비 중입니다. 비밀번호나 개인정보는 여기에 입력하지 마세요.", [["로그인", "/login?lang=ko"], ["회원가입", "/signup?lang=ko"], ["마이페이지", "/my-page?lang=ko"]]],
@@ -527,7 +527,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
     en: {
       greeting: "Hello! I am Hansangbot. How can I help you? 😊",
       topics: [
-        ["price", "Pricing", "KRW 10,000 per kit.\n7 or more: 10% off (7 kits cost KRW 63,000).\nFree delivery.", [["View the weekly meal plan", "#meal-plan"]]],
+        ["price", "Pricing", "KRW 10,000 per kit.\nThe unit price is the same regardless of quantity.\nFree delivery.", [["View the weekly meal plan", "#meal-plan"]]],
         ["menu", "Menus", "Build a weekly Korean-style meal plan. Browse and customize breakfast, lunch and dinner in your meal plan. Actual ingredients, allergies and nutrition require confirmation.", [["View my meal kit", "#meal-plan"]]],
         ["delivery", "Delivery", "Delivery is free for Hansang meal kits. Actual delivery locations and dates require confirmation.", [["View the weekly meal plan", "#meal-plan"]]],
         ["account", "Account", "Use the links below for login, sign-up or My Page. Local test registration and sign-in are available; actual orders and payments are not yet connected. Do not enter passwords or private information here.", [["Log in", "/login?lang=en"], ["Sign up", "/signup?lang=en"], ["My Page", "/my-page?lang=en"]]],
@@ -770,8 +770,8 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const combos={1:[["breakfast"],["lunch"],["dinner"]],2:[["breakfast","lunch"],["breakfast","dinner"],["lunch","dinner"]],3:[["breakfast","lunch","dinner"]]};
   const count=()=>Number($("plan-meals-per-day").value);
   function updateSlots(){const select=$("plan-slots");select.replaceChildren();for(const slots of combos[count()]){const opt=element("option",slots.map(s=>slotLabels[s]).join(" + "));opt.value=slots.join(",");select.append(opt);}select.selectedIndex=select.options.length-1;}
-  function updatePrices(){ $("plan-week-original").textContent=fmt(70000);$("plan-week-price").textContent=fmt(63000);$("plan-week-info").textContent=en?"7+ kits · 10% off · Free delivery":"7개 이상 · 10% 할인 · 무료배송"; }
-  function quoteText(plan){return (en?"Normal ":"정상가 ")+fmt(plan.subtotal_price_krw)+" · "+plan.discount_percent+"% "+(en?"off ":"할인 ")+fmt(plan.discount_krw);}
+  function updatePrices(){ $("plan-week-original").hidden=true;$("plan-week-price").textContent=fmt(70000*count());$("plan-week-info").textContent=en?"Pay for selected kits · Free delivery":"선택 수량만큼 결제 · 무료배송"; }
+  function quoteText(plan){return (en?"Per kit ":"개당 ")+fmt(plan.unit_price_krw)+" · "+(en?"Free delivery":"무료배송");}
   function payload(ids){return {days:Number(section.querySelector('input[name="plan-duration"]:checked').value),meals_per_day:count(),meal_slots:$("plan-slots").value.split(","),style:$("plan-style").value,start_date:$("plan-start").value||null,menu_ids:ids||null,lang:en?"en":"ko"};}
   function visual(menu){const box=element("div",undefined,"plan-meal-visual");setVisual(box,menu);return box;}
   function setVisual(box,menu){box.replaceChildren();box.style.backgroundImage="";box.style.backgroundSize="";box.style.backgroundPosition="";if(menu.image&&Number.isInteger(menu.image_tile)){box.style.backgroundImage='url("'+menu.image+'")';box.style.backgroundSize="300% 300%";box.style.backgroundPosition=(menu.image_tile%3)*50+"% "+Math.floor(menu.image_tile/3)*50+"%";}else if(menu.image){const img=element("img");img.src=menu.image;img.alt="";img.loading="lazy";box.append(img);}else box.append(element("span","🍽","plan-fallback"));}
@@ -881,11 +881,11 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   }
   function updateSelection(){
     if(!state.plan)return;
-    const plan=state.plan,n=state.selected.size,unit=plan.unit_price_krw||10000,min=plan.discount_min_quantity||7,percent=n>=min?(plan.quantity_discount_percent||10):0;
-    const subtotal=n*unit,discount=Math.floor(subtotal*percent/100),total=subtotal-discount;
+    const plan=state.plan,n=state.selected.size,unit=plan.unit_price_krw||10000;
+    const total=n*unit;
     $("plan-selection-count").textContent=(en?"Selected ":"선택한 밀키트 ")+n+(en?" kits":"개")+" · "+fmt(total);
     $("plan-price").textContent=(en?"Selected total":"선택 금액")+" · "+fmt(total);
-    $("plan-discount-summary").textContent=(en?"Regular price ":"정상가 ")+fmt(subtotal)+" · "+(percent?(en?"10% off ":"10% 할인 ")+fmt(discount):(en?"10% off 7+ kits":"7개 이상 10% 할인"));
+    $("plan-discount-summary").textContent=(en?"Price per kit ":"밀키트 개당 ")+fmt(unit);
     $("plan-shipping-note").textContent=en?"Free delivery: ₩0":"무료배송 · 배송비 0원";
     $("plan-batch-summary").textContent=n+(en?" kits selected":"개 선택");
     review.disabled=n===0||$("plan-generate").disabled;updateNutrition();

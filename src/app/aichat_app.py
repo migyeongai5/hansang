@@ -9,27 +9,11 @@ import src.db.aichat as aichat
 app = FastAPI()
 
 
-@app.post("/")
+@app.post("/", deprecated=True)
 def chat(chat_model: AiChatModel):
-    """  사용자는 사용자 ID와 질문을 입력 한다.  """
+    """Retired: this legacy endpoint accepted an untrusted history user ID."""
+    raise HTTPException(status_code=410, detail="Legacy chat is disabled. Use Hansangbot support.")
 
-    history = aichat.list_chat(chat_model.user_id, 15)
-
-    prompt = f""" 
-        너는 한국말을 잘하는 도우미야
-        다음 질문에 대해 친절하게 답변해줘:
-        {chat_model.question}
-        지금 까지 대화 내용은 다음과 같아: {history}
-    """
-
-    answer = ask_llm(prompt, "gemini")
-    aichat.create_chat(
-                        chat_model.user_id, 
-                        chat_model.question,
-                        answer["answer"],
-                        answer["model"]
-                       )
-    return answer["answer"]
 
 # ==========================================
 # 관리자 기능 (tags=["관리자"])

@@ -151,7 +151,7 @@ def home():
 
 # Isolated local member database; never uses the existing Supabase service.
 MEMBER_DB = WEB_ROOT.parents[1] / "hansang-members.sqlite3"
-ADMIN_PAGE_ENABLED = False
+ADMIN_PAGE_ENABLED = True
 SESSION_COOKIE = "hansang_session"
 SESSION_SECONDS = 7 * 24 * 60 * 60
 PASSWORD_ROUNDS = 600_000
@@ -483,13 +483,15 @@ def account_page(request: Request, lang: str = "ko"):
             content = f'<a href="/my-page?lang={locale}">{escape(copy["my_page"])}</a>{logout}'
             status_code=403
         else:
-            notice = "Administrator dashboard · local member database" if en else "관리자 대시보드 · 한상 전용 회원 DB"
+            notice = "Manage Hansang test data. Actual checkout and order storage are not connected." if en else "한상 관리자 전용 화면입니다. 실제 주문·결제·배송은 아직 연결하지 않았습니다."
             with member_db() as db:
                 count=db.execute("SELECT COUNT(*) FROM members WHERE role='member'").fetchone()[0]
-            content=f'<div class="cart-box"><h2>{"Registered members" if en else "가입 회원 수"}</h2><strong>{count}</strong></div>'
-            labels = ("Meal plans & products", "Community", "Packing & delivery", "Customer support") if en else ("식단·상품 관리", "게시판 관리", "제작·배송 관리", "고객 상담 관리")
-            pending = "Not connected yet" if en else "실제 운영 데이터 연결 준비 중"
-            content += '<div class="admin-preview">' + "".join(f'<section class="cart-box"><h2>{escape(label)}</h2><p>{pending}</p></section>' for label in labels)+'</div>'+logout
+            label = "Registered members" if en else "가입 회원 수"
+            products = "Product records" if en else "등록 상품"
+            posts = "Board records" if en else "게시글"
+            pending = "Not connected" if en else "연동 준비 중"
+            orders = "Orders" if en else "주문 관리"
+            content = f'<div id="admin-dashboard"><div class="admin-metrics"><section class="cart-box"><small>{label}</small><strong>{count}</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong class="admin-pending">{pending}</strong></section></div><div class="admin-panels" id="admin-panels"></div></div>' + logout
     elif section == "my_page":
         notice = "Your member profile" if en else "가입하신 회원 정보를 확인할 수 있어요."
         labels = ("Username","Name","Address","Phone") if en else ("아이디","이름","주소","전화번호")
@@ -499,6 +501,8 @@ def account_page(request: Request, lang: str = "ko"):
         checkout_title="Payment preview" if en else "결제"
         content += f'<section class="cart-box member-cart"><h2>{cart_title}</h2><div id="member-cart" role="status">{"Loading…" if en else "장바구니 불러오는 중…"}</div></section>'
         content += f'<section class="cart-box member-checkout"><h2>{checkout_title}</h2><div id="member-checkout"><p>{"No actual payment is processed." if en else "실제 결제는 진행되지 않습니다."}</p></div></section>'+logout
+        if ADMIN_PAGE_ENABLED and member["role"] == "admin":
+            content += f'<p><a class="order-button" href="/admin?lang={locale}">{"Administrator dashboard" if en else "관리자페이지"}</a></p>'
     else:
         signup = section == "signup"
         notice = ("Local test service. Use test information, not actual personal details." if en else "로컬 실습 서비스입니다. 실제 개인정보 대신 테스트 정보를 사용해 주세요.") if signup else ("Sign in with your Hansang username." if en else "한상 회원 아이디로 로그인해 주세요.")
@@ -525,7 +529,7 @@ def account_page(request: Request, lang: str = "ko"):
     current = ' aria-current="page"'
     response=fresh_store_response(Template((WEB_ROOT / "account.html").read_text(encoding="utf-8")).substitute(
         {key: escape(value) for key, value in copy.items()},
-        heading=heading, notice=escape(notice), path=path, content=content,
+        heading=heading, notice=escape(notice), path=path, content=content, account_nav_label=heading if path=="/admin" else escape(copy["my_page"]), account_nav_href=("/admin" if path=="/admin" else "/my-page"),
         ko_current=current if locale == "ko" else "",
         en_current=current if locale == "en" else "",
     ))

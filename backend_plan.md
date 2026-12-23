@@ -1,3 +1,74 @@
+# 한상(HANSANG) 백엔드 개발 계획
+
+> 최신 기준: 2026-12-23. 아래 내용이 기존 기록보다 우선한다. 기존 기록은 변경 이력으로 보존한다.
+
+## 1. 목표 및 구조
+국내 1인 밀키트 서비스. Python 3.12, FastAPI, Pydantic, REST API, SQLite(회원/세션/취향/카트), Supabase(PostgreSQL: 기존 상품/게시판/상담). 기존 파일 구조를 유지한다.
+
+## 2. 구현 현황
+| 영역 | 현재 상태 |
+|---|---|
+| 상품·게시판 CRUD | 공개 조회, 서버 세션 기반 관리자 등록·수정·삭제만 허용 |
+| 회원 인증 | 로컬 SQLite, PBKDF2 해시, HttpOnly/SameSite 세션, 회원별 취향·장바구니 |
+| 가격 | 단가 10,000원, 할인 없음, 배송비 0원. 서버가 수량 및 가격 재계산 |
+| 식단 | 7일, 하루 1~3끼, 선택 인덱스 중복/범위 검증, 포장 목록 |
+| 한상봇 | 카탈로그 규칙 기반 추천, 가격·메뉴·배송 등 상담, 검증된 상품 사양 조회 |
+| 구형 AI 채팅 | 임의 사용자 ID로 상담 기록 조회 가능했던 POST /aichat/ 비활성화(410) |
+| 주문 | 미리보기만 구현, 실제 주문 생성·결제·배송 미연결 |
+| 관리자 화면 | 관리자 세션 전용 대시보드, 기존 상품·게시판 CRUD |
+
+## 3. 확인한 REST API
+- GET /health, GET /item/meal-plan/catalog
+- POST /item/meal-plan/preview, /item/meal-plan/request-preview, /item/meal-plan/support
+- POST /account/signup, /account/login, /account/logout
+- GET·POST /account/preferences, /account/cart
+- POST /account/cart/remove, /account/checkout-preview
+- GET /item/getall, /item/get/{item_id}, /board/getall, /board/get/{board_id}, /board/category/{category}
+- POST /item/create, /board/create; PUT /item/modify/{item_id}, /board/modify/{board_id}; DELETE /item/delete/{item_id}, /board/delete/{board_id}: 관리자만.
+- POST /aichat/spec 및 /aichat/support: 사양/상담, 실제 주문 생성 없음.
+- /aichat/wholesale: 기본 비활성화, 별도 명시적 승인과 스키마 확정 시에만 연결.
+
+## 4. DB 점검 (2026-12-23)
+Supabase 현재 프로젝트 REST API 0건 조회 기준:
+| 테이블 | 결과 |
+|---|---|
+| public.item | 200 |
+| public.board | 200 |
+| public.aichat | 200 |
+| public."order" | 404 PGRST205 |
+| public.meal_plan_request | 404 PGRST205 |
+
+404는 API 스키마 캐시에서 확인되지 않았다는 뜻이며 실제 테이블 존재 및 노출 여부는 추가 점검 필요.
+기존 order는 도매 문의 전용, meal_plan_request는 과거 할인과 UUID 회원 기준으로 설계되었다.
+**현재 sql/schema.sql을 통째로 실행하지 않는다.** 새 주문은 orders(주문 헤더), order_items(선택 상품 상세) 설계안으로 검토한다. Supabase Auth 회원 ID와 SQLite 회원 ID 연결 방식을 먼저 결정한다. 원격 DDL은 별도 승인 후 실행하며 기존 데이터 변경이나 회원 이전은 하지 않는다.
+RLS 기본 차단 및 서버 전용 권한, 권한별 접근을 테스트한다.
+
+## 5. 테스트와 오류 기록
+- 기존 가격 기대값 2개 수정 및 수량 1/6/7/8/21개 경계 추가. 최신 정책: 7개 70,000원, 21개 210,000원.
+- 상품·게시판 등록/수정/삭제: 비회원 401, 일반 회원 403, 교차 출처 403, 관리자만 허용. 공개 조회 유지.
+- 구형 채팅 410, 기록 조회/저장 및 LLM 호출하지 않음.
+- src/test/test_crud.py: **18개 전체 통과**. 원격 Supabase·LLM 호출을 가짜 함수로 대체하고 임시 DB 사용.
+- 로컬 /health, 홈, 카탈로그 200 및 7개 선택 금액 70,000원 확인.
+- GitHub push 및 Render 배포는 별도 승인 및 재검증 필요.
+
+## 6. 우선 순위
+1. Supabase 스키마 실제 존재·RLS·권한 확인 및 회원 인증 결정.
+2. 신규 국내 주문 스키마 검토/승인, 테스트 DB에서 트랜잭션과 ID 중복 방지 검증.
+3. 주문 상세/이력 및 관리자 주문 처리 API 구현, 권한 회귀 테스트.
+4. 실제 결제·배송·개인정보 보안과 영속 저장소 검증.
+5. README·테스트 업데이트 후 배포 검토.
+
+---
+
+
+
+### 관리자 화면과 스키마 추가 점검 (2026-12-23)
+- /admin: 비회원 로그인 이동, 일반회원 403, 관리자 전용 상품·게시판 CRUD와 회원 수 카드. 실제 관리자 계정은 별도 승인 후 지정.
+- 기존 item/board 기본 필드 200. item.spec 및 board.category는 각각 400(42703, 컬럼 없음), order와 meal_plan_request는 404. 원격 SQL과 실제 데이터 변경 없음.
+- 관리자 상품 DB와 고객 식단 카탈로그는 아직 분리되어 있으며 주문·결제·배송은 미연결. 관리자 테스트 포함 18개 통과.
+## 과거 개발 계획과 변경 기록 (보존)
+아래는 개발 이력이며 이전 5%, 10%, 20% 할인, 구형 AI 채팅, 해외 주문 계획 등 폐지/보류된 내용을 포함한다.
+
 # 한상(Hansang) — Backend 개발 계획
 
 > 상태: 계획서. Windows의 기존 `aichat`에서 `sql/schema.sql`의 현재 테이블 정의를 확인했다. 실제 Supabase 데이터베이스나 배포 서버는 변경하지 않았다.
@@ -160,3 +231,11 @@
 - 2026-12-23: 선택 인덱스를 검증·회원 장바구니에 저장하고 선택 메뉴만 포장 목록에 반영. 서버에서 수량 x 10,000원 및 7개 이상 10% 할인 계산.
 
 - 2026-12-23: 앱 전환 검토: 기존 FastAPI/SQLite/로그인·장바구니 API를 그대로 활용하고 공개 배포나 실제 결제는 별도 승인. 로컬 설치 시험 후 휴대폰 설치에는 HTTPS 배포가 필요. 인증·주문 응답은 오프라인 캐시에 저장하지 않음.
+
+- 2026-12-23: 자동 테스트 가격 기대값을 개당 10,000원, 7개 이상 10% 할인 정책에 맞게 수정. 선택 수량 1/6/7/8/21의 가격 및 포장 수량 경계 테스트 추가. 기존 운영 가격 로직 및 원격 DB 유지.
+
+- 2026-12-23: 상품·게시판 등록/수정/삭제 API에 서버의 세션 및 관리자 역할 검사, 교차 출처 차단 적용. 구형 임의 사용자 ID 기반 /aichat/ API 비활성화(410), 한상봇 지원/식단 조회 유지. 실제 원격 데이터 변경 없이 권한 회귀 테스트 추가.
+
+- 2026-12-23: 사용자 가격 정책 변경: 모든 1인분 밀키트 개당 10,000원 고정, 수량 할인 폐지, 무료배송 유지. 홈/식단/장바구니/상담 및 자동 테스트 반영. 기존 원격 DB 스키마 미실행.
+
+- 2026-12-23: 관리자페이지 활성화(인증 세션 관리자만). 기존 Supabase 상품/게시판 CRUD와 회원 수 대시보드 구현. 상품 spec 및 게시판 category 컬럼 부재 확인, 주문 테이블은 API 404. 기존 DB 값과 회원 권한은 변경하지 않으며 실제 주문/결제/배송은 준비 중으로 표시.

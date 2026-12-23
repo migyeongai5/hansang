@@ -1099,3 +1099,39 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 .support-quick [data-support-topic]:hover{filter:brightness(.96)}
 .support-quick [data-support-topic][aria-pressed="true"]{background:var(--topic-color)!important;border-color:#272018!important;color:#272018!important;box-shadow:0 0 0 1px #272018 inset}
 .support-quick [data-support-topic]:focus-visible{outline:2px solid #235d3b;outline-offset:3px}
+
+/* Prominent brand promise at the top of the home introduction. */
+#home.hero-editorial .hero-copy{align-content:start}
+#home .hero-category{color:#96640e;font-size:clamp(1.25rem,2.05vw,1.75rem);font-weight:900;line-height:1.3;letter-spacing:.045em;word-break:keep-all}
+@media(max-width:900px){#home .hero-category{font-size:clamp(1.2rem,3vw,1.65rem)}}
+@media(max-width:760px){#home .hero-category{font-size:clamp(1rem,4.3vw,1.4rem);line-height:1.35;letter-spacing:.025em}}
+
+
+/* Hansang administrator dashboard: role-checked server-rendered shell. */
+.account-main[data-account-page="/admin"]{width:min(calc(100% - 36px),1180px);max-width:1180px;margin:36px auto 48px}
+.account-main[data-account-page="/admin"] h1{font-size:clamp(1.8rem,3vw,2.8rem);margin-bottom:8px}
+#admin-dashboard{margin:20px 0}
+.admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.admin-metrics .cart-box{margin:0;padding:18px;display:grid;gap:8px;background:#eef4e8;border:1px solid #d3dfce}
+.admin-metrics small{font-weight:750;color:#235d3b}
+.admin-metrics strong{font-size:clamp(1.5rem,3vw,2.3rem);color:#235d3b;line-height:1.1}
+.admin-metrics .admin-pending{font-size:1.02rem;color:#97620d}
+.admin-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.admin-panel{min-width:0;margin:0;padding:18px;background:#fffdf7;border:1px solid #d8e1d2;border-radius:16px}
+.admin-panel-head{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.admin-panel-head h2{flex:1 1 140px;color:#235d3b;font-size:1.28rem;margin:0}
+.admin-panel-head .add,.admin-panel-head .order-button{font-size:.8rem;padding:9px 12px}
+.admin-status{color:#235d3b;font-weight:700;min-height:1.5em;margin:12px 0 4px}
+.admin-editor{background:#eff4ea;border:1px solid #d2e0cb;border-radius:12px;padding:13px;margin:12px 0;display:grid;gap:10px}
+.admin-editor[hidden]{display:none!important}
+.admin-editor label{display:grid;gap:5px;font-size:.9rem;font-weight:700}
+.admin-editor input,.admin-editor textarea{width:100%;font:inherit;border:1px solid #b7c9b0;background:white;border-radius:8px;padding:10px;color:#203b2a}
+.admin-form-actions,.admin-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:11px 0;border-top:1px solid #dfe7d7}
+.admin-row-info{display:grid;gap:4px;overflow-wrap:anywhere}
+.admin-row-info small{color:#536958}
+.admin-row-info details p{white-space:pre-wrap}
+.admin-row-info details summary{cursor:pointer;color:#235d3b;font-size:.84rem}
+.admin-row-actions .add,.admin-danger{border-radius:8px;font-weight:700;padding:7px 10px;font-size:.8rem}
+.admin-danger{border:1px solid #e4b3a4;background:#fce6df;color:#8b2c1b;cursor:pointer}
+@media(max-width:800px){.admin-panels{grid-template-columns:1fr}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.account-main[data-account-page="/admin"]{width:calc(100% - 24px)}}

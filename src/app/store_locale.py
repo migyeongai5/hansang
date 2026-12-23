@@ -389,3 +389,7 @@ COPY["en"].update({"hero_intro":"KRW 10,000 per day","hero_description":"Build y
 # Current quantity-based pricing; 7 or more selected meal kits qualify for 10%.
 COPY["ko"].update({"hero_intro":"한 끼 10,000원","hero_caption":"7개 이상 10% 할인 · 무료배송","hero_week_value":"7개 이상 10%","delivery_week_short":"7개 구매 시 · 무료배송","plan_daily":"밀키트 1개 정상가","plan_week":"7개 이상 할인","plan_week_sub":"7개 이상 · 10% 할인 · 무료배송","phone_feature2":"7개 이상 10% 할인 · 무료배송","plan_review":"선택한 밀키트 확인"})
 COPY["en"].update({"hero_intro":"KRW 10,000 per kit","hero_caption":"7+ kits 10% off · Free delivery","hero_week_value":"7+ kits 10%","delivery_week_short":"7 kits · Free delivery","plan_daily":"Regular price per kit","plan_week":"7+ kit discount","plan_week_sub":"7+ kits · 10% off · Free delivery","phone_feature2":"10% off 7+ kits · free delivery","plan_review":"Review selected meal kits"})
+
+# Fixed unit pricing: 10,000 KRW each, no quantity discount, free delivery.
+COPY["ko"].update({"hero_caption":"밀키트 1개 10,000원 · 무료배송","hero_week_value":"직접 선택","delivery_week_short":"전 상품 무료배송","plan_daily":"밀키트 1개 가격","plan_week":"일주일 식단","plan_week_sub":"선택 수량만큼 결제 · 무료배송","phone_feature2":"개당 10,000원 · 무료배송","plan_shipping_note":"전 상품 무료배송"})
+COPY["en"].update({"hero_caption":"KRW 10,000 per kit · Free delivery","hero_week_value":"Choose menus","delivery_week_short":"Free delivery","plan_daily":"Price per kit","plan_week":"Weekly meals","plan_week_sub":"Pay for selected kits · Free delivery","phone_feature2":"KRW 10,000 each · Free delivery","plan_shipping_note":"Free delivery"})

@@ -26,7 +26,7 @@ class CrudResponseTests(TestCase):
                     execute = getattr(db.table.return_value, operation).return_value.eq.return_value.execute
                     request_args = {"json": payload} if method == "PUT" else {}
                     path = f"/{resource}/{action}/missing"
-                    with patch(f"src.db.{resource}.get_client", return_value=db):
+                    with patch(f"src.db.{resource}.get_client", return_value=db), patch("src.app.web.current_member", return_value={"role": "admin"}):
                         execute.return_value = SimpleNamespace(data=[])
                         self.assertEqual(client.request(method, path, **request_args).status_code, 404)
                         execute.side_effect = RuntimeError("database offline")
@@ -92,7 +92,7 @@ class SpecAndCategoryTests(TestCase):
             self.assertEqual(self.client.get("/board/category/INVALID").status_code,422)
 
     def test_category_optional_for_existing_post_clients(self):
-        with patch("src.app.board_app.board.create_board",return_value={"id":"fixture"}) as create:
+        with patch("src.app.board_app.board.create_board",return_value={"id":"fixture"}) as create, patch("src.app.web.current_member", return_value={"role": "admin"}):
             self.assertEqual(self.client.post("/board/create",json={"title":"Test","content":"Fixture"}).status_code,200)
             create.assert_called_with("Test","Fixture",None)
             self.assertEqual(self.client.post("/board/create",json={"title":"Test","content":"Fixture","category":"RECIPE"}).status_code,200)
@@ -166,18 +166,40 @@ class MealPlanPreviewTests(TestCase):
             self.assertEqual(result.status_code,200)
             plan=result.json()
             self.assertEqual(plan["meal_count"],7*count)
-            self.assertEqual(plan["subtotal_price_krw"],70000)
-            self.assertEqual(plan["discount_percent"],10)
-            self.assertEqual(plan["total_price_krw"],63000)
+            self.assertEqual(plan["subtotal_price_krw"],70000*count)
+            self.assertEqual(plan["discount_percent"],0)
+            self.assertEqual(plan["total_price_krw"],70000*count)
             self.assertEqual(plan["shipping_fee_krw"],0)
         self.assertEqual(client.post("/item/meal-plan/preview",json={"days":30}).status_code,422)
+    def test_selected_quantity_fixed_prices(self):
+        client = TestClient(app)
+        for qty, expected_total, expected_discount in (
+            (1, 10000, 0), (6, 60000, 0), (7, 70000, 0),
+            (8, 80000, 0), (21, 210000, 0),
+        ):
+            with self.subTest(quantity=qty):
+                selected = list(range(qty))
+                result = client.post("/item/meal-plan/preview", json={
+                    "days": 7, "meals_per_day": 3, "selected_indices": selected
+                })
+                self.assertEqual(result.status_code, 200)
+                plan = result.json()
+                self.assertEqual(plan["meal_count"], qty)
+                self.assertEqual(plan["selected_indices"], selected)
+                self.assertEqual(plan["subtotal_price_krw"], qty * 10000)
+                self.assertEqual(plan["discount_percent"], expected_discount)
+                self.assertEqual(plan["total_price_krw"], expected_total)
+                self.assertEqual(plan["shipping_fee_krw"], 0)
+                self.assertEqual(sum(batch["kits"] for batch in plan["delivery_batches"]), qty)
+                self.assertEqual(sum(item["quantity"] for batch in plan["delivery_batches"] for item in batch["packing_list"]), qty)
+
     def test_weekly_preview(self):
         client=TestClient(app);p=client.post("/item/meal-plan/preview",json={"days":7,"meals_per_day":3}).json()
         ids=p["menu_ids"];ids[0]="rice-ball"
         data={"days":7,"meals_per_day":3,"menu_ids":ids,"confirmed":True}
         result=client.post("/item/meal-plan/request-preview",json=data)
         self.assertEqual(result.status_code,200);receipt=result.json()
-        self.assertEqual(receipt["total_price_krw"],63000);self.assertEqual(receipt["menu_ids"][0],"rice-ball");self.assertFalse(receipt["recorded"])
+        self.assertEqual(receipt["total_price_krw"],210000);self.assertEqual(receipt["menu_ids"][0],"rice-ball");self.assertFalse(receipt["recorded"])
         self.assertEqual(client.post("/item/meal-plan/request-preview",json={**data,"confirmed":False}).status_code,400)
     def test_invalid(self):
         client=TestClient(app)
@@ -188,4 +210,82 @@ class MealPlanPreviewTests(TestCase):
         for lang in ("ko","en"):
             self.assertEqual(len(client.get("/item/meal-plan/catalog",params={"lang":lang}).json()["menus"]),21)
             for url in ("/","/admin","/my-page","/docs"):self.assertEqual(client.get(url,params={"lang":lang}).status_code,200)
-            self.assertIn("63,000",client.post("/item/meal-plan/support",json={"product_id":"bibimbap","question":"price","lang":lang}).json()["answer"])
+            self.assertIn("10,000",client.post("/item/meal-plan/support",json={"product_id":"bibimbap","question":"price","lang":lang}).json()["answer"])
+
+    
+class ApiPermissionTests(TestCase):
+    def test_guest_and_normal_member_cannot_modify_catalog_or_board(self):
+        client = TestClient(app)
+        for resource, body in (
+            ("item", {"name": "Fixture", "price": 10000, "rate": 1}),
+            ("board", {"title": "Fixture", "content": "Test"}),
+        ):
+            for method, action, kwargs in (
+                ("POST", "create", {"json": body}),
+                ("PUT", "modify/fixture", {"json": body}),
+                ("DELETE", "delete/fixture", {}),
+            ):
+                path = f"/{resource}/{action}"
+                with self.subTest(path=path), patch(f"src.db.{resource}.get_client") as db:
+                    self.assertEqual(client.request(method, path, **kwargs).status_code, 401)
+                    with patch("src.app.web.current_member", return_value={"role": "member"}):
+                        self.assertEqual(client.request(method, path, **kwargs).status_code, 403)
+                    with patch("src.app.web.current_member", return_value={"role": "admin"}):
+                        self.assertEqual(client.request(method, path, headers={"Origin": "https://untrusted.example"}, **kwargs).status_code, 403)
+                    db.assert_not_called()
+
+    def test_admin_can_create_and_public_read_remains_open(self):
+        client = TestClient(app)
+        with patch("src.app.item_app.item.create_item", return_value={"id": "fixture"}) as create:
+            with patch("src.app.web.current_member", return_value={"role": "admin"}):
+                result = client.post("/item/create", json={"name": "Fixture", "price": 10000, "rate": 1})
+                self.assertEqual(result.status_code, 200)
+                create.assert_called_once()
+        with patch("src.app.item_app.item.list_items", return_value=[]) as read:
+            self.assertEqual(client.get("/item/getall").status_code, 200)
+            read.assert_called_once()
+
+    def test_legacy_chat_never_reads_or_writes_history(self):
+        client = TestClient(app)
+        with patch("src.app.aichat_app.aichat.list_chat") as history, patch("src.app.aichat_app.aichat.create_chat") as write, patch("src.app.aichat_app.ask_llm") as llm:
+            response = client.post("/aichat/", json={"user_id": "fixture", "question": "Test"})
+            self.assertEqual(response.status_code, 410)
+            history.assert_not_called()
+            write.assert_not_called()
+            llm.assert_not_called()
+
+class AdminDashboardTests(TestCase):
+    def test_admin_dashboard_requires_real_session_and_role(self):
+        import secrets
+        import time
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from src.app import web
+        with TemporaryDirectory(prefix="hansang-admin-") as folder, patch.object(web, "MEMBER_DB", Path(folder) / "test.sqlite3"):
+            web.init_member_db()
+            client = TestClient(app, follow_redirects=False)
+            guest = client.get("/admin?lang=ko")
+            self.assertEqual(guest.status_code, 303)
+            self.assertIn("/login", guest.headers["location"])
+            for role, expected in (("member", 403), ("admin", 200)):
+                token = secrets.token_urlsafe(32)
+                with web.member_db() as db:
+                    mid = db.execute(
+                        "INSERT INTO members(username,password_salt,password_hash,full_name,address,phone,role,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                        ("fixture_"+role,"test","test","Fixture","Test address","00000000",role,int(time.time()))
+                    ).lastrowid
+                    db.execute("INSERT INTO sessions VALUES(?,?,?)", (web.token_digest(token), mid, int(time.time())+600))
+                client.cookies.set(web.SESSION_COOKIE,token)
+                response = client.get("/admin?lang=ko")
+                self.assertEqual(response.status_code,expected)
+                self.assertEqual('id="admin-dashboard"' in response.text, role=="admin")
+                self.assertEqual('id="admin-panels"' in response.text, role=="admin")
+                self.assertIn("no-store",response.headers["cache-control"])
+                en = client.get("/admin?lang=en")
+                self.assertEqual(en.status_code,expected)
+                if role=="admin":
+                    self.assertIn("Product records",en.text)
+                    profile=client.get("/my-page?lang=ko")
+                    self.assertIn('href="/admin?lang=ko"',profile.text)
+                else:
+                    self.assertNotIn('href="/admin?lang=ko"',client.get("/my-page?lang=ko").text)

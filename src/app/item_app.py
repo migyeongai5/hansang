@@ -1,6 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from src.api.db_api import RecordNotFound
-from src.app.errors import record_not_found
+from src.app.errors import record_not_found, require_admin
 from src.model.ItemModel import ItemModel, MealPlanModel, MealPlanRequestPreviewModel
 import src.db.item as item
 
@@ -19,19 +19,19 @@ def item_getall():
     result = item.list_items()
     return result
 
-@app.post("/create")
+@app.post("/create", dependencies=[Depends(require_admin)])
 def item_create(item_model: ItemModel):
     result = item.create_item(item_model.name, item_model.price, item_model.rate)
     return result
 
 # 아이템 수정 (PUT)
-@app.put("/modify/{item_id}")
+@app.put("/modify/{item_id}", dependencies=[Depends(require_admin)])
 def item_modify(item_id: str, item_model: ItemModel):
     result = item.update_item(item_id, item_model.name, item_model.price, item_model.rate)
     return result
 
 # 아이템 삭제 (DELETE)
-@app.delete("/delete/{item_id}")
+@app.delete("/delete/{item_id}", dependencies=[Depends(require_admin)])
 def item_delete(item_id: str):
     result = item.delete_item(item_id)
     return result
@@ -44,10 +44,10 @@ from uuid import uuid4
 
 UNIT_PRICE_KRW = 10000
 DISCOUNT_MIN_QUANTITY = 7
-QUANTITY_DISCOUNT_PERCENT = 10
+QUANTITY_DISCOUNT_PERCENT = 0
 SLOTS = ("breakfast","lunch","dinner")
 SLOT_LABELS = {"ko":{"breakfast":"아침","lunch":"점심","dinner":"저녁"},"en":{"breakfast":"Breakfast","lunch":"Lunch","dinner":"Dinner"}}
-DISCOUNTS = {7:10}
+DISCOUNTS = {}
 # Menu concepts, reference imagery only.
 PLAN_CATALOG = (
  ("pumpkin-porridge","porridge","단호박죽·삶은 달걀·사과","Pumpkin porridge, egg and apple"),
@@ -113,14 +113,14 @@ def build_meal_plan(model):
         if not group:continue
         qty=Counter(x["id"] for x in group)
         batches.append({"batch":len(batches)+1,"delivery_date":group[0]["date"],"day_from":offset+1,"day_to":end,"kits":len(group),"packing_list":[{**product(mid,model.lang),"quantity":n} for mid,n in qty.items()]})
-    subtotal=len(selected)*UNIT_PRICE_KRW; discount=QUANTITY_DISCOUNT_PERCENT if len(selected)>=DISCOUNT_MIN_QUANTITY else 0; saving=subtotal*discount//100
+    subtotal=len(selected)*UNIT_PRICE_KRW; discount=0; saving=0
     return {"version":4,"days":model.days,"meals_per_day":count,"meal_slots":slots,"meal_count":len(selected),"style":model.style,"start_date":start.isoformat(),
             "unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"total_price_krw":subtotal-saving,
             "currency":"KRW","shipping_fee_krw":0,"preview_only":True,"menu_ids":ids,"selected_indices":indices,"meals":selected,"delivery_batches":batches}
 
 @app.post("/meal-plan/preview")
 def meal_plan_preview(model: MealPlanModel):
-    """Generate a 1/2/3-meal daily plan, period discount and packing preview."""
+    """Generate a 1/2/3-meal daily plan, fixed per-kit price and packing preview."""
     return build_meal_plan(model)
 
 @app.post("/meal-plan/request-preview")
@@ -137,7 +137,7 @@ from src.model.AiChatModel import SupportQuestionModel
 @app.post("/meal-plan/support")
 def plan_support(model:SupportQuestionModel):
     if model.lang=="ko":
-        answer="밀키트 1개 정상가 10,000원. 7개 이상 10% 할인(7개 선택 시 63,000원)이며 무료배송입니다. 30일 플랜은 준비 중입니다. 나만의 밀키트에서 메뉴를 교체할 수 있습니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
+        answer="밀키트 1개 10,000원이며 수량에 관계없이 무료배송입니다. 30일 플랜은 준비 중입니다. 나만의 밀키트에서 메뉴를 교체할 수 있습니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
     else:
-        answer="KRW 10,000 per meal kit. Select 7 or more for 10% off (7 kits cost KRW 63,000), with free delivery. Monthly plans are not available yet. Customize menus in your meal kit. Nutrition, allergens and actual delivery require confirmation. Demo only."
+        answer="KRW 10,000 per meal kit, with free delivery regardless of quantity. Monthly plans are not available yet. Customize menus in your meal kit. Nutrition, allergens and actual delivery require confirmation. Demo only."
     return {"answer":answer,"offer_wholesale":False,"saved":False}

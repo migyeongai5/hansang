@@ -1,254 +1,147 @@
-# 한상 (Hansang) — Korean Meal Kits
+# 한상 (HANSANG) — 1인분 맞춤 한식 밀키트
 
-> 한국의 따뜻한 한 끼를 세계의 식탁으로.
+> 당신의 한 끼는 소중합니다.
 
-한상(Hansang)은 해외 고객이 한국 밀키트를 찾아보고, 취향에 맞는 제품을 추천받고, 구매 및 해외 배송에 관해 문의할 수 있도록 개발하는 웹 서비스입니다. 기존 AI Chat 교육 프로젝트(aichat)를 기반으로 FastAPI, Supabase 및 HTML/CSS/JavaScript를 활용하여 구축하고 있습니다.
+한상은 국내 1인 가구를 위한 한식 밀키트 웹 서비스 MVP입니다. 원하는 식단을 설계하고, 아침·점심·저녁 메뉴를 직접 선택하여 장바구니와 주문 금액을 확인할 수 있습니다.
 
-**현재 단계: 교육·시연용 MVP.** 상품과 가격은 예시이며, 실제 주문·결제·해외배송과 회원 인증은 아직 연결되지 않았습니다. 고객문의 게시판에는 가상의 문의 10건만 표시됩니다.
+**현재 단계: 교육·포트폴리오용 시제품 (2026-12-23).** 실제 결제·배송·주문 저장은 아직 연결하지 않았습니다. 예시 후기, 인기 차트, 영양 정보 및 예정 지점은 실제 판매 실적 또는 운영 데이터가 아닙니다.
 
-- GitHub: [migyeongai5/aichat](https://github.com/migyeongai5/aichat)
-- Render 서비스 주소: [한상 — HANSANG](https://aichat-zj5z.onrender.com/) (최신 변경사항 반영 여부는 Render 배포 상태 확인)
+- GitHub: [migyeongai5/hansang](https://github.com/migyeongai5/hansang)
+- 로컬 실행: [한국어 홈](http://127.0.0.1:8015/?lang=ko) / [영어 홈](http://127.0.0.1:8015/?lang=en)
+- Render: 최신 배포 상태는 별도 확인. 이 문서 수정은 배포를 실행하지 않습니다.
 
 ## 1. 주요 기능
 
-| 기능 | 현재 구현 상태 |
+| 기능 | 구현 내용 |
 |---|---|
-| 밀키트 쇼핑 | 한국어/영어 전환, 밀키트 상품 카드 12종, 1·2인분 필터 |
-| 메뉴 추천 | 선택한 식사 상황에 따른 상품 추천 (현재 규칙 기반) |
-| 장바구니 | 상품 수량 관리, 선택 및 삭제, 합계 표시, 브라우저 저장 |
-| 수출 주문 도우미 | 한영 안내, 장바구니 확인 및 주문 문의용 상품 목록 준비 |
-| 고객문의 게시판 | Supabase에 저장된 가상 문의 10개 읽기, 한영 번역, 검색, 상세 보기 |
-| AI 채팅 | FastAPI 채팅 요청, Gemini 응답, Supabase 대화 기록 저장 (API 설정 필요) |
-| 게시글·상품 관리 API | 게시글 및 상품의 등록·목록·상세·수정·삭제(CRUD) |
-| 회원 화면 | 회원가입·로그인·마이페이지 시연 화면 (실제 인증 미구현) |
+| 홈 | 한상 브랜드, 주간 식단 사진, 한상봇, 가격/배송 안내 |
+| 서울 지점 | 강남·강서·강북·강동 예정 지점, 카카오맵 지역 검색 |
+| 나의 설계 | 자유 문장 입력, 카탈로그 기반 추천 3개 |
+| 밀키트 담기 | 7일 식단 1~3끼, 메뉴 교체, 체크한 메뉴만 합산 |
+| 한상봇 | 다섯 종류 문의와 직접 질문, 한영 안내 (규칙 기반) |
+| 회원 | 가입·로그인·로그아웃, 취향 등록, 마이페이지, 회원별 카트 |
+| 게시판 | 공지·예시 구매 후기·레시피 |
+| 가격 | 개당 10,000원 고정, 수량 할인 없음, 무료배송 |
 
-**차기 단계:** 고객별 문의 접근 권한과 실제 접수·관리자 답변, 회원 인증, 실제 상품 정보·주문·결제·물류 연동. 해외 판매 국가, 통관 및 배송 조건은 실제 운영 정책 확인 후 반영합니다.
+가격 예: 1개 10,000원 / 7개 70,000원 / 21개 210,000원. 서버에서 선택 수량을 검증하고 가격을 다시 계산합니다.
 
-## 2. 기술 스택
+## 2. 기술 스택 및 구성
 
-| 구분 | 사용 기술 |
-|---|---|
-| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic |
-| Frontend | HTML5, CSS3, JavaScript, FastAPI 템플릿 |
-| Database | Supabase (PostgreSQL) |
-| AI | OpenAI, Gemini, Ollama 연동 모듈 (현재 POST /aichat/는 Gemini 사용) |
-| Development | VS Code, Python 가상환경, Swagger UI |
-| Version control / deployment | Git, GitHub, Render |
-
-## 3. 프로젝트 구조
+- Frontend: HTML/CSS/JavaScript, FastAPI 템플릿, 반응형 디자인
+- Backend: Python 3.12, FastAPI, Uvicorn, Pydantic
+- DB: 로컬 SQLite(회원·세션·취향·카트), Supabase/PostgreSQL(기존 상품·게시판·상담)
+- AI: OpenAI/Gemini 연동 모듈. 현재 식단 추천은 규칙 기반, 구형 AI 채팅 API는 보안상 비활성화.
+- Git/GitHub, VS Code, Swagger UI, unittest, Render.
 
 ```text
-aichat/
+hansang/
 ├── README.md
-├── setup.md
+├── frontend_plan.md
 ├── backend_plan.md
-├── FRONTEND_PLAN.md
 ├── PROJECT_REVIEW.md
+├── setup.md
 ├── requirements.txt
-├── .env.example
-├── .gitignore
-├── .python-version
-├── sql/
-│   └── schema.sql
+├── sql/schema.sql
 └── src/
-    ├── api/
-    │   ├── db_api.py       # Supabase 연결 및 공통 DB 함수
-    │   └── llm_api.py      # LLM 제공자 연결
-    ├── app/
-    │   ├── main.py        # FastAPI 진입점, API 라우터 연결
-    │   ├── aichat_app.py   # AI 질문/응답 API
-    │   ├── board_app.py    # 게시판 CRUD 및 가상 고객문의 API
-    │   ├── item_app.py     # 상품 CRUD API
-    │   ├── errors.py       # 공통 오류 응답
-    │   ├── web.py          # 웹 화면 라우팅 및 렌더링
-    │   └── store_locale.py # 한영 스토어 표시 문구
-    ├── db/
-    │   ├── aichat.py       # AI 대화 저장 및 조회
-    │   ├── board.py        # 게시글 및 고객문의 샘플 조회
-    │   └── item.py         # 상품 DB 처리
-    ├── model/
-    │   ├── AiChatModel.py
-    │   ├── BoradModel.py   # 기존 파일명 유지
-    │   └── ItemModel.py
-    ├── test/
-    │   └── test_crud.py    # CRUD 응답 테스트
-    └── web/
-        ├── store.html      # 한상 쇼핑몰 메인 및 고객문의
-        ├── meal_card.html  # 밀키트 카드 템플릿
-        ├── account.html    # 계정 화면 미리보기
-        ├── layout.html
-        ├── home.html
-        ├── chat.html
-        ├── boards.html
-        ├── items.html
-        └── assets/         # CSS, JS 및 상품 이미지
+    ├── app/main.py          FastAPI 진입점
+    ├── app/web.py           화면 및 회원·장바구니 API
+    ├── app/item_app.py      상품 CRUD와 식단/가격
+    ├── app/board_app.py     게시판 CRUD
+    ├── app/aichat_app.py    상담 및 상품 사양
+    ├── app/errors.py       오류 처리 및 권한 검사
+    ├── app/store_locale.py  한국어/영어 문구
+    ├── api/                외부 DB·AI 연결
+    ├── db/                 데이터 CRUD
+    ├── model/              Pydantic 모델
+    ├── test/test_crud.py    자동 테스트
+    └── web/                HTML 및 assets (CSS, JS, 이미지)
 ```
 
-## 4. 개발 전 작업 원칙
+## 3. 설치 및 Windows 실행
 
-1. 현재 aichat 프로젝트를 기반으로 화면 및 기능을 개선합니다.
-2. 기존 `sql/schema.sql`을 기반으로 Supabase의 데이터베이스를 구축합니다.
-3. SQL 구조는 최소한으로 변경하고 기존 데이터 및 테이블을 보존합니다.
-4. 기존 코드와 디렉토리를 최대한 유지하며, 새 파일·디렉토리가 필요하면 생성 전 승인을 받습니다.
-5. 백엔드 작업은 [backend_plan.md](backend_plan.md)에 계획을 기록한 뒤 진행합니다.
-6. 프런트엔드 작업은 [FRONTEND_PLAN.md](FRONTEND_PLAN.md)에 계획을 기록한 뒤 진행합니다.
-7. DB 작업은 `sql/` 디렉토리에서 먼저 스키마를 확인·설계하고, 이후 API와 화면을 연결합니다.
-
-## 5. 설치 및 실행 (Windows / VS Code)
-
-### 5-1. 프로젝트 준비
-
-VS Code에서 현재 `aichat` 폴더를 엽니다. 새로 GitHub에서 받는 경우에는 다음 명령을 실행합니다(비공개 저장소인 경우 접근 권한 필요).
-
-```powershell
-git clone https://github.com/migyeongai5/aichat.git
-cd aichat
-```
-
-이미 다운로드한 프로젝트가 있다면 복제하지 않고 기존 폴더를 사용하세요.
-
-### 5-2. Python 가상환경 및 패키지 설치
-
-VS Code 상단 **터미널 → 새 터미널**을 열고 프로젝트 루트에서 실행합니다.
+VS Code에서 hansang 프로젝트 폴더를 열고 터미널에서 실행합니다. 기존 .venv가 있다면 생성은 생략합니다.
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -B -m uvicorn src.app.main:app --host 127.0.0.1 --port 8015
 ```
 
-기존 `.venv`가 있으면 가상환경 생성 명령은 생략해도 됩니다. 가상환경의 파이썬을 직접 지정하므로 따로 활성화하지 않아도 됩니다.
+서버가 이미 실행 중이면 중복 실행하지 않습니다. 직접 시작한 터미널을 중지하려면 Ctrl+C를 누릅니다.
 
-### 5-3. 환경변수 설정
+### 환경변수
 
-`.env`가 없는 경우에만 예제 파일을 복사하세요.
+.env 파일에는 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 등 필요한 서버 설정을 넣습니다. AI 연동에 필요한 GEMINI_API_KEY, OPENAI_API_KEY는 사용 시에만 준비합니다. 키·회원 정보·실제 DB 파일을 GitHub에 올리거나 프론트엔드에 노출하지 않습니다.
 
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-```
+### 로컬 주소
 
-`.env`에 실제 본인의 키와 설정을 입력합니다.
-
-| 변수명 | 용도 |
+| 화면 | 경로 |
 |---|---|
-| `SUPABASE_URL` | Supabase 프로젝트 URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | 백엔드 전용 Supabase 키 |
-| `GEMINI_API_KEY` | Gemini API 키 (현재 채팅 API에 필요) |
-| `GEMINI_MODEL` | 사용할 Gemini 모델명 |
-| `OPENAI_API_KEY` | OpenAI 연동 시 사용 |
-| `OPENAI_MODEL` | OpenAI 모델명 |
-| `OLLAMA_PORT` | Ollama 로컬 서버 포트 (기본 11434) |
+| 홈 | http://127.0.0.1:8015/?lang=ko |
+| 나의 설계 | http://127.0.0.1:8015/#my-design |
+| AI 상담 | http://127.0.0.1:8015/#phone-assistant |
+| 밀키트 담기 | http://127.0.0.1:8015/#meal-plan |
+| 게시판 | http://127.0.0.1:8015/#community |
+| Swagger | http://127.0.0.1:8015/docs |
+| 상태 확인 | http://127.0.0.1:8015/health |
 
-**보안:** 실제 API 키와 service role 키는 서버에서만 사용합니다. `.env`는 GitHub에 올리지 않으며, 화면·README·채팅에 비밀값을 적지 않습니다.
+## 4. API와 권한
 
-### 5-4. Supabase 초기 설정
+- GET /health — 서버 상태
+- GET /item/meal-plan/catalog — 공개 카탈로그
+- POST /item/meal-plan/preview — 선택 메뉴와 고정 단가 계산
+- POST /item/meal-plan/request-preview — 포장/요청 미리보기 (저장·결제 없음)
+- POST /account/signup, /account/login, /account/logout — 계정
+- GET/POST /account/preferences, /account/cart — 본인 취향·카트
+- POST /account/cart/remove, /account/checkout-preview — 카트 삭제 및 결제 예정 금액
+- GET /item/getall, /board/getall 및 상세 — 공개 조회
+- 상품·게시판 등록/수정/삭제: 관리자 세션 필요 (비회원 401, 일반 회원 403).
+- POST /aichat/ — 구형 상담 API 410, 이용 중지. 현재 한상봇 및 상품 사양/지원 기능 유지.
 
-1. Supabase에서 대상 프로젝트를 선택합니다.
-2. **SQL Editor → New query**에서 [sql/schema.sql](sql/schema.sql)의 정의를 확인합니다.
-3. 새 DB 초기 구축 시 SQL을 실행합니다. 이미 사용 중인 DB는 현재 테이블과 스키마의 차이를 확인한 뒤 필요한 변경만 적용합니다.
-4. Table Editor에서 아래 테이블을 확인합니다.
+## 5. DB 및 보안
 
-| 테이블 | 주요 컬럼 | 역할 |
-|---|---|---|
-| `aichat` | id(uuid), user_id, question, answer, model, created_at | AI 대화 데이터 |
-| `board` | id(text PK), title, content, created_at | 게시판 · 고객문의 샘플 |
-| `item` | id(text PK), name, price, rate, created_at, updated_at | 상품 데이터 |
+SQLite 회원 인증은 테스트 환경에서 작동하며 비밀번호는 PBKDF2 해시로 저장됩니다. HttpOnly·SameSite 세션을 사용하고 다른 회원의 취향/카트에 접근하지 못하도록 검사합니다.
 
-고객문의 Mock 데이터는 aichat 프로젝트에 연결된 Supabase에 별도로 삽입되었습니다. 다른 프로젝트에 스키마만 초기화하면 이 10건은 자동 생성되지 않습니다. 일반 게시글과 구분된 ID는 `hansang-mock-01` ~ `hansang-mock-10`입니다.
+Supabase REST 점검 결과(2026-12-23): item·board·aichat HTTP 200. order·meal_plan_request는 HTTP 404 PGRST205(스키마 캐시에서 확인되지 않음).
+기존 order는 도매 문의용이며 meal_plan_request는 구형 할인 정책입니다. 현재 sql/schema.sql 전체를 실행하지 마세요. 국내 주문용 orders/order_items와 회원 인증 방식 확정 후 별도 검토·승인하여 DB에 반영해야 합니다.
 
-## 6. 로컬 서버와 개발 화면
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn src.app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-8000번 포트가 이미 사용 중이라면 포트를 8001로 바꿔 실행합니다. 주소의 포트도 같은 값으로 변경해야 합니다. 서버를 중지하려면 실행 중인 터미널에서 `Ctrl + C`를 누릅니다.
-
-| 화면 | 기본 로컬 주소 |
-|---|---|
-| 한상 메인(영어) | [http://127.0.0.1:8000/?lang=en](http://127.0.0.1:8000/?lang=en) |
-| 한상 메인(한국어) | [http://127.0.0.1:8000/?lang=ko](http://127.0.0.1:8000/?lang=ko) |
-| 고객문의 | [http://127.0.0.1:8000/?lang=ko#inquiries](http://127.0.0.1:8000/?lang=ko#inquiries) |
-| 기존 AI Chat 작업공간 | [http://127.0.0.1:8000/workspace](http://127.0.0.1:8000/workspace) |
-| Swagger UI | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
-| Health Check | [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) |
-
-`/health`에서 `{"status":"OK"}`가 나오면 웹 서버가 정상 구동된 것입니다. DB 및 AI 연결은 별도 API 테스트가 필요합니다.
-
-## 7. API 및 Swagger 실습
-
-| 기능 | Method | 엔드포인트 |
-|---|---|---|
-| 서버 확인 | GET | `/health` |
-| AI 질문 | POST | `/aichat/` |
-| 고객문의 샘플 조회 | GET | `/board/demo-inquiries?lang=ko` |
-| 게시글 전체 조회 | GET | `/board/getall` |
-| 게시글 상세 조회 | GET | `/board/get/{board_id}` |
-| 게시글 등록 | POST | `/board/create` |
-| 게시글 수정 | PUT | `/board/modify/{board_id}` |
-| 게시글 삭제 | DELETE | `/board/delete/{board_id}` |
-| 상품 전체 조회 | GET | `/item/getall` |
-| 상품 상세 조회 | GET | `/item/get/{item_id}` |
-| 상품 등록 | POST | `/item/create` |
-| 상품 수정 | PUT | `/item/modify/{item_id}` |
-| 상품 삭제 | DELETE | `/item/delete/{item_id}` |
-
-**고객문의 조회 연습:** Swagger에서 Board API → GET `/board/demo-inquiries` → Try it out → `lang=ko` → Execute. 테이블에 일치하는 샘플이 10개 있다면 10건을 반환합니다. 기존 게시글 전체 조회와 달리 고정된 가상 문의만 표시하기 때문에 실제 고객 정보를 공개하지 않습니다.
-
-**게시글 등록 연습:** POST `/board/create` 요청 JSON에는 아래처럼 가상의 제목과 내용을 넣습니다.
-
-```json
-{
-  "title": "[테스트] 밀키트 배송 문의",
-  "content": "해외 배송 가능 지역이 궁금합니다."
-}
-```
-
-위 요청은 DB에 새 테스트 행을 생성합니다. 공유 또는 운영 DB가 아닌지 먼저 확인하고, 개인정보를 입력하지 마세요.
-
-### 기존 CRUD 자동 테스트
+## 6. 자동 테스트
 
 ```powershell
-.\.venv\Scripts\python.exe -B -m unittest src.test.test_crud
+.\.venv\Scripts\python.exe -B -m unittest -v src.test.test_crud
 ```
 
-## 8. GitHub 및 Render 배포
+개발 환경에서 실행합니다. 2026-12-23: 실제 Supabase/LLM 호출을 차단하고 임시 회원 DB를 사용해 **18개 모두 통과**했습니다.
+- 고정 단가와 수량별 가격, 무료배송, 포장 수량
+- 잘못된 식단 요청 검증, 상품 사양/게시판 분류
+- 관리자/일반 회원/비회원 권한 및 교차 출처 검사
+- 구형 채팅의 이력 조회·저장 차단
 
-로컬 테스트를 완료한 다음 변경 내용을 확인하고, 검토한 파일만 GitHub에 반영합니다.
+로컬 홈/카탈로그 HTTP 200, 선택 7개 가격 70,000원 확인.
 
-```powershell
-git status
-git diff
-```
+## 7. 배포 및 다음 단계
 
-Render에서 GitHub 저장소를 연결한 Python Web Service를 구성합니다.
+1. 로컬 변경 검토: git status, git diff. API 키·DB 파일이 커밋 대상이 아닌지 확인.
+2. GitHub에 검토한 변경만 반영. Push 거부 시 강제 Push 대신 원격과 로컬 이력을 비교.
+3. Render 환경변수, 영속 DB 및 권한 검사, 테스트 환경 확인 후 배포.
+4. Supabase 회원·주문 연동, 실제 주문 저장/조회, 관리자 기능 보완.
+5. 실제 결제·배송, 개인정보·영양/식품 정보 검토 후 운영 전환.
 
-| 항목 | 설정 |
-|---|---|
-| Build Command | `pip install -r requirements.txt` |
-| Start Command | `python -m uvicorn src.app.main:app --host 0.0.0.0 --port "$PORT"` |
-| Health Check Path | `/health` |
-| Environment | Render 대시보드에 필요한 환경변수 이름과 실제 값을 별도 등록 |
+배포 설정 참고: Build Command: pip install -r requirements.txt; Start Command: python -m uvicorn src.app.main:app --host 0.0.0.0 --port $PORT; Health Check: /health.
+현재 파일 수정은 원격 DB 마이그레이션 또는 배포를 실행하지 않습니다.
 
-배포 후 서비스 로그와 Health Check를 확인한 다음, 한영 전환, 상품 목록, 장바구니, 가상 고객문의 조회가 실제 환경에서도 동작하는지 점검합니다.
+## 8. 개발 문서
 
-**공개 운영 전 필수 확인:** 현재 회원·관리자 인증과 고객별 권한이 완성되지 않았으므로 기존 CRUD API에는 실제 고객 정보를 저장하지 않습니다. RLS 및 서버 권한 정책, 외부 결제와 주문·배송 정책을 확인한 뒤 실제 고객을 대상으로 운영합니다.
+- [프론트엔드 계획](frontend_plan.md)
+- [백엔드 계획](backend_plan.md)
+- [설치 가이드](setup.md) (이전 포트가 표시될 경우 README의 현재 포트 8015 우선)
+- [기존 스키마 참고](sql/schema.sql)
+- [이전 점검 보고](PROJECT_REVIEW.md) (최신 결과는 README 우선)
 
-## 9. 개발 진행 현황
+기존 코드와 디렉터리 구조를 유지하며 새 파일·디렉터리 생성 또는 원격 DB 변경은 별도 승인을 받습니다.
 
-- [x] 기존 FastAPI와 Supabase 스키마 유지
-- [x] 한상 메인 화면 및 한국어·영어 전환
-- [x] 상품 목록·필터·추천·장바구니 시연
-- [x] 고객문의 Mock 데이터 10건 DB 연동 및 Swagger 조회
-- [x] 고객문의 검색·상세·한영 프런트엔드 연결
-- [ ] 실제 회원 인증 및 사용자별 문의 권한
-- [ ] 관리자 문의 답변·상태 변경 화면과 API
-- [ ] 실제 결제 및 수출·배송 시스템 연결
 
-## 10. 문서
-
-- [설치 및 실행 가이드 (setup.md)](setup.md)
-- [백엔드 개발계획 (backend_plan.md)](backend_plan.md)
-- [프런트엔드 개발계획 (FRONTEND_PLAN.md)](FRONTEND_PLAN.md)
-- [DB 스키마 (sql/schema.sql)](sql/schema.sql)
-- [프로젝트 검토 (PROJECT_REVIEW.md)](PROJECT_REVIEW.md)
+### 관리자 화면과 스키마 추가 점검 (2026-12-23)
+- /admin: 비회원 로그인 이동, 일반회원 403, 관리자 전용 상품·게시판 CRUD와 회원 수 카드. 실제 관리자 계정은 별도 승인 후 지정.
+- 기존 item/board 기본 필드 200. item.spec 및 board.category는 각각 400(42703, 컬럼 없음), order와 meal_plan_request는 404. 원격 SQL과 실제 데이터 변경 없음.
+- 관리자 상품 DB와 고객 식단 카탈로그는 아직 분리되어 있으며 주문·결제·배송은 미연결. 관리자 테스트 포함 18개 통과.

@@ -1,6 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from src.api.db_api import RecordNotFound
-from src.app.errors import record_not_found
+from src.app.errors import record_not_found, require_admin
 from src.model.BoradModel import BoardModel, BoardCategory
 import src.db.board as board
 
@@ -19,19 +19,19 @@ def board_getall():
     result =board.list_boards()
     return result
 
-@app.post("/create")
+@app.post("/create", dependencies=[Depends(require_admin)])
 def board_create(board_model:BoardModel):
     result=board.create_board(board_model.title, board_model.content, board_model.category)
     return result
 
 # 게시글 수정 (PUT)
-@app.put("/modify/{board_id}")
+@app.put("/modify/{board_id}", dependencies=[Depends(require_admin)])
 def board_modify(board_id: str, board_model: BoardModel):
     result = board.update_board(board_id, board_model.title, board_model.content, board_model.category)
     return result
 
 # 게시글 삭제 (DELETE)
-@app.delete("/delete/{board_id}")
+@app.delete("/delete/{board_id}", dependencies=[Depends(require_admin)])
 def board_delete(board_id: str):
     result = board.delete_board(board_id)
     return result
