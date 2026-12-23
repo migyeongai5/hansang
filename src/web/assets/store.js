@@ -917,26 +917,6 @@ for(const label of document.querySelectorAll('#open-helper > span strong,.phone-
 
 // Clean video presentation, with honest reference-media description outside the video.
 
-// Quick question from the home hero, using the existing single support form.
-(() => {
-  const row=document.querySelector('.hero-title-robot-row');const supportForm=document.getElementById('support-form');const question=document.getElementById('support-question');
-  if(!row||!supportForm||!question)return;
-  const en=document.documentElement.lang==='en';const bar=document.createElement('form');bar.className='hero-quick-question';bar.setAttribute('role','search');bar.setAttribute('aria-label',en?'Ask Hansangbot':'한상봇에게 질문하기');
-  bar.innerHTML='<svg class="hero-question-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" maxlength="500" required autocomplete="off"><button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>';
-  const input=bar.querySelector('input');input.placeholder=en?'Ask me anything':'궁금한 것을 질문해줘';input.setAttribute('aria-label',en?'Your question':'궁금한 내용');bar.querySelector('button').setAttribute('aria-label',en?'Send question':'질문 보내기');row.before(bar);const actions=document.querySelector('#home .hero-actions');if(actions){actions.querySelector('.hero-assistant')?.remove();bar.after(actions);}
-  // The hero field is a direct launcher; typing happens inside the same chat dialog.
-  input.readOnly=true;input.required=false;input.setAttribute('aria-haspopup','dialog');input.setAttribute('aria-controls','order-helper');input.setAttribute('aria-expanded','false');
-  const submit=bar.querySelector('button');submit.type='button';submit.setAttribute('aria-haspopup','dialog');submit.setAttribute('aria-controls','order-helper');submit.setAttribute('aria-label',en?'Open Hansangbot':'한상봇 상담 열기');
-  let launching=false;
-  const launch=()=>{if(launching||helper.open)return;launching=true;input.setAttribute('aria-expanded','true');openHelper.click();question.focus();};
-  input.addEventListener('focus',launch);
-  input.addEventListener('pointerdown',event=>{event.preventDefault();if(!helper.open){launching=false;launch();}});
-  input.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();launch();}});
-  submit.addEventListener('click',launch);
-  bar.addEventListener('submit',event=>{event.preventDefault();launch();});
-  helper.addEventListener('close',()=>{input.setAttribute('aria-expanded','false');requestAnimationFrame(()=>{launching=false;});});
-})();
-
 // All AI 상담 entrances open the single existing Hansangbot conversation.
 for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],.footer-links a[href="#phone-assistant"]')){
   link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls','order-helper');link.addEventListener('click',event=>{event.preventDefault();if(!helper.open)openHelper.click();document.getElementById('support-question')?.focus();});

@@ -336,3 +336,5 @@ FastAPI 진입점에 홈(`/`), AI 채팅(`/chat`), 게시판(`/boards`), 아이�
 - Add nationwide delivery coverage map (Natural Earth public domain country outline), accessible expandable home panel and My Page between cart and checkout. Use regional markers, free delivery messaging, no real address geocoding or external browser requests.
 
 - Home coverage map opens by default so the nationwide delivery area is visible without interaction. Keep My Page unchanged.
+
+- Remove the home quick-question launcher and meal-plan CTA from hero; preserve the existing navigation and Hansangbot dialog.
