@@ -1064,7 +1064,7 @@ main.wrap>section.home-discovery[data-store-view]{margin:28px auto;padding:16px 
 .seoul-district.branch-enabled{fill:#78b983;stroke:#3f7550;stroke-width:1.5}.seoul-district.branch-enabled:hover,.seoul-district.branch-enabled:focus-visible{fill:#4da267;stroke:#235d3b;stroke-width:2.5}.seoul-district.branch-enabled.selected{fill:#d96b43;stroke:#a94829;stroke-width:2.5}.seoul-district.branch-inactive,.seoul-district.branch-inactive:hover{fill:#dce1d7;stroke:#fffdf5;stroke-width:1.5;cursor:default;pointer-events:none}.seoul-label.branch-label{font-size:15px;font-weight:900;fill:#173e28}.seoul-label.inactive-label{fill:#748075;font-size:11px}
 
 /* Four Hansang branch choices */
-.seoul-branch-card [hidden]{display:none!important}.seoul-branch-choices{display:grid;gap:8px;margin-bottom:4px}.seoul-branch-choice{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid #c4d9cb;border-radius:13px;background:#fffdf8;color:#235d3b;padding:10px 13px;cursor:pointer;width:100%;min-height:56px;font:inherit}.seoul-branch-choice strong{display:block;font-size:1.04rem;line-height:1.3}.seoul-branch-choice small{display:block;font-size:.76rem;color:#677969}.seoul-branch-choice:hover,.seoul-branch-choice:focus-visible{background:#edf5e7;border-color:#67956e}.seoul-branch-choice.selected{background:#e4f2e1;border-color:#286444;box-shadow:0 0 0 1px #286444 inset}.branch-pin{display:grid;place-items:center;background:#e5efe0;border-radius:50%;width:31px;height:31px;line-height:1}.branch-chevron{font-size:1.4rem;font-weight:850;color:#235d3b}
+.seoul-branch-card [hidden]{display:none!important}.seoul-branch-choices{display:grid;gap:8px;margin-bottom:4px}.seoul-branch-choice{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid #c4d9cb;border-radius:13px;background:#fffdf8;color:#235d3b;padding:10px 13px;cursor:pointer;width:100%;min-height:56px;font:inherit}.seoul-branch-choice strong{display:block;font-size:1.04rem;line-height:1.3}.seoul-branch-choice small{display:block;font-size:.76rem;color:#677969}.seoul-branch-choice:hover,.seoul-branch-choice:focus-visible{background:#edf5e7;border-color:#67956e}.seoul-branch-choice.selected{background:#e4f2e1;border-color:#286444;box-shadow:0 0 0 1px #286444 inset}.branch-pin{display:grid;place-items:center;background:#e5efe0;border-radius:50%;width:31px;height:31px;line-height:1}.branch-chevron{font-size:1.4rem;font-weight:850;color:#235d3b}
 
 /* Spacious Hansangbot conversation dialog */
 #order-helper{width:min(calc(100% - 32px),860px);max-width:calc(100vw - 32px);max-height:90dvh}#order-helper .cart-panel{padding:26px}#order-helper .helper-support{padding:17px}#order-helper .support-log{background:#f7f8f1;padding:13px;min-height:90px}#order-helper .support-message.agent{background:#def1e7;border:1px solid #d3e9dd;border-radius:16px;padding:12px 15px;max-width:95%}#order-helper .support-form{width:100%}#order-helper .support-form input{min-width:0;flex:1}#order-helper .support-form button{flex:none}@media(max-width:540px){#order-helper{width:calc(100% - 18px);max-width:calc(100vw - 18px)}#order-helper .cart-panel{padding:16px}#order-helper .helper-support{padding:12px}#order-helper .support-message.agent{padding:10px 12px}#order-helper .support-form button{padding-inline:9px}}
@@ -1192,7 +1192,7 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 #home.hero-editorial .hero-copy{justify-content:flex-start;padding-top:clamp(30px,4vw,54px)}
 @media(max-width:900px){#home.hero-editorial .hero-copy{padding-top:22px}}
 
-#home .hero-copy > .home-consult-question{margin:0;text-align:center;font-size:clamp(1.05rem,1.6vw,1.3rem)}
+#home .hero-copy > .home-consult-question{margin:clamp(16px,2.4vw,32px) 0 0;text-align:center;font-size:clamp(1.05rem,1.6vw,1.3rem)}
 
 /* Home-only inline consultation; existing modal remains inaccessible. */
 .home-consult-replies{margin:14px 0 0;padding:12px;background:#fffdf8;border:1px solid #d5e2cd;border-radius:16px;text-align:left;display:grid;gap:10px;max-height:330px;overflow:auto}
@@ -1254,3 +1254,99 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 #home .home-brand-tagline{margin:0;text-align:center;color:#9b701c;font-weight:850;font-size:clamp(1.35rem,2vw,1.9rem);letter-spacing:-.025em;line-height:1.25}
 #home .home-consult-search{margin-top:19px}
 @media(max-width:760px){#home .home-brand-tagline{font-size:1.3rem}#home .home-consult-search{margin-top:15px}}
+
+/* Branch brand menu thumbnails (illustrative). */
+.branch-photo{display:block;width:84px;height:66px;object-fit:cover;border-radius:10px;background:#e7ede0}
+@media(max-width:540px){.seoul-branch-choice{grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:8px}.branch-photo{width:62px;height:58px}}
+
+/* Fictional review photos, one tile per sample post. */
+#community #community-list summary.review-with-photo{grid-template-columns:42px 124px minmax(0,1fr) 20px}
+#community #community-list summary.review-with-photo::after{grid-column:4;grid-row:1}
+.review-meal-photo{position:relative;display:block;width:124px;aspect-ratio:5/3;border-radius:10px;background-image:url('/web-assets/hansang-review-atlas.jpg');background-size:200% 500%;background-repeat:no-repeat;background-color:#edf3e7;overflow:hidden}
+.review-photo-label{position:absolute;bottom:4px;left:4px;padding:2px 5px;border-radius:5px;background:#fffdf8e8;color:#28543a;font-size:10px;font-weight:800;line-height:1.15}
+@media(max-width:760px){#community #community-list summary.review-with-photo{grid-template-columns:30px 86px minmax(0,1fr) 16px;gap:7px}.review-meal-photo{width:86px}.review-photo-label{font-size:8px}}
+
+/* Weekly lifestyle snapshots and weekday food-photo selectors. */
+#home .hero-weekly-card .weekly-lifestyle-photo{position:relative;aspect-ratio:3/2;background-color:#e6eee0}
+.weekly-lifestyle-caption{position:absolute;bottom:12px;left:12px;right:auto;max-width:calc(100% - 24px);padding:7px 13px;border-radius:999px;background:#fffdf5e8;color:#235d3b;font-weight:800;font-size:clamp(.82rem,1.1vw,1rem);box-shadow:0 2px 10px #283b3120}
+#home .home-weekly-strip{grid-column:1/-1;padding:18px clamp(12px,2.5vw,32px) 22px;background:#f8f7ef;border-top:1px solid #dde5d4;min-width:0}
+.home-weekly-strip-title{font-size:clamp(1.2rem,2vw,1.65rem);margin:0 0 13px;color:#235d3b}
+.home-weekly-strip-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(6px,1.3vw,16px)}
+.home-weekly-tile{min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 5px 10px;border:1px solid #d5e2d7;background:#fffdf8;border-radius:18px;color:#235d3b;font:inherit;cursor:pointer;transition:border-color .2s,background .2s}
+.home-weekly-tile[aria-current="true"]{border-color:#377d50;background:#e9f3e6;box-shadow:0 0 0 1px #377d50 inset}
+.home-weekly-tile:hover,.home-weekly-tile:focus-visible{border-color:#377d50}
+.home-weekly-tile .home-weekly-thumb{width:min(100%,98px);height:auto;aspect-ratio:1;border-radius:50%;overflow:hidden;flex:none;background-repeat:no-repeat}
+.home-weekly-tile .home-weekly-thumb img{width:100%;height:100%;object-fit:cover}
+.home-weekly-tile strong{font-size:clamp(.95rem,1.5vw,1.2rem)}
+@media(max-width:760px){#home .home-weekly-strip{padding:14px 10px 16px}.home-weekly-strip-grid{grid-template-columns:repeat(7,minmax(60px,1fr));overflow-x:auto;gap:7px;padding-bottom:4px}.home-weekly-tile{padding:8px 4px;border-radius:13px}.home-weekly-tile .home-weekly-thumb{width:48px}.home-weekly-tile strong{font-size:.9rem}}
+
+/* Home search opens the Hansangbot dialog. */
+#home-consult-form,#home-consult-input{cursor:pointer}
+#order-helper #helper-browse[hidden]{display:none!important}
+#helper-recommendations-dock .design-recommendations{margin-top:12px;padding:14px}
+@media(max-width:600px){#helper-recommendations-dock .design-rec-grid{grid-template-columns:1fr}}
+
+/* Compact first-screen menu layout, visible and actionable weekday cards. */
+#home .hero-weekly-card .feature-meal-copy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:8px 12px;align-items:center}
+#home .hero-weekly-card .feature-meal-copy strong{grid-column:1;grid-row:1/4;font-size:clamp(1rem,1.35vw,1.45rem);margin:0;white-space:nowrap}
+#home .hero-weekly-card .feature-meal-copy span{grid-column:2;font-size:clamp(.75rem,.95vw,.95rem);line-height:1.3}
+#home .home-weekly-strip{padding:10px clamp(12px,2vw,26px) 12px}
+.home-weekly-strip-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:clamp(1.1rem,1.6vw,1.4rem);margin:0 0 8px}
+.home-weekly-strip-hint{font-size:.72rem;font-weight:650;color:#59775e}
+.home-weekly-tile{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:4px 3px;padding:7px 4px;border-radius:13px}
+.home-weekly-tile .home-weekly-thumb{grid-column:1/-1;width:min(100%,78px)}
+.home-weekly-tile strong{font-size:.95rem}
+.home-weekly-shop-label{color:#326a47;font-size:.72rem;font-weight:800;white-space:nowrap}
+.home-weekly-tile:hover,.home-weekly-tile:focus-visible{background:#e0efdc;border-color:#286444;box-shadow:0 0 0 1px #286444 inset}
+@media(min-width:901px) and (max-height:950px){
+  #home.hero-editorial{margin-top:12px}
+  #home.hero-editorial .hero-copy{min-height:0;padding:20px 22px 16px;gap:0}
+  #home .home-brand-tagline{font-size:clamp(1.2rem,1.85vw,1.65rem)}
+  #home .hero-copy > .home-consult-question{margin-top:12px;font-size:clamp(.96rem,1.4vw,1.2rem)}
+  #home .helper-launcher.robot-beside-title img{width:clamp(155px,calc(100dvh - 520px),255px)}
+  #home .hero-robot-slot{gap:7px}
+  #home .home-consult-search{margin-top:12px}
+  #home .hero-weekly-art{padding:12px 18px;align-items:center}
+  #home .hero-weekly{width:min(100%,clamp(300px,calc(150dvh - 682.5px),620px))}
+  #home .hero-weekly-kicker{font-size:.63rem;margin:0 0 2px}
+  #home .hero-weekly h2{font-size:1.22rem;margin:0 0 6px}
+  #home .hero-weekly-controls{margin-top:6px;gap:4px}
+  #home .hero-weekly-controls button{min-height:29px;padding:2px 4px;font-size:.8rem}
+  #home .home-weekly-tile .home-weekly-thumb{width:clamp(48px,calc(100dvh - 660px),78px)}
+}
+@media(max-width:760px){#home .hero-weekly-card .feature-meal-copy{grid-template-columns:1fr;gap:2px;padding:9px 11px}#home .hero-weekly-card .feature-meal-copy strong{grid-column:1;grid-row:auto}#home .hero-weekly-card .feature-meal-copy span{grid-column:1}.home-weekly-tile{grid-template-columns:1fr}.home-weekly-tile strong,.home-weekly-shop-label{grid-column:1}.home-weekly-tile .home-weekly-thumb{width:48px}}
+
+/* Keep the shopping page focused on meal selection. */
+#age-popularity.home-discovery{margin:10px auto 6px;padding:4px 0;gap:7px}
+#age-popularity .discovery-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#age-popularity .discovery-heading h2{font-size:1.15rem;margin:0}
+#age-popularity .discovery-heading p{font-size:.72rem;margin:0}
+#age-popularity .popularity-overall,#age-popularity .popularity-age-card{padding:7px 9px;border-radius:11px}
+#age-popularity .popularity-card-head{margin-bottom:5px}
+#age-popularity .popularity-card-head h3{font-size:.92rem}
+#age-popularity .popularity-age-card .popularity-rank-number{display:none}
+#age-popularity .popularity-picture-row,#age-popularity .popularity-overall .popularity-picture-row{grid-template-columns:35px minmax(0,1fr) auto;gap:5px}
+#age-popularity .popularity-food-photo,#age-popularity .popularity-overall .popularity-food-photo{width:35px;height:35px}
+#age-popularity .popularity-age-card .popularity-photo-label{font-size:.75rem}
+#home .helper-launcher.robot-beside-title img{width:clamp(140px,15vw,210px)}
+#home .home-consult-search{margin-top:8px}
+@media(min-width:901px) and (max-height:950px){#home .helper-launcher.robot-beside-title img{width:clamp(130px,calc(80dvh - 416px),210px)}#home .home-consult-search{margin-top:4px}}
+@media(max-width:760px){#home .helper-launcher.robot-beside-title img{width:clamp(125px,39vw,175px)}#home .home-consult-search{margin-top:6px}}
+
+/* Mascot before the brand promise; prominent direct search. */
+#home.hero-editorial .hero-copy{justify-content:flex-start;align-items:stretch;gap:12px;padding-top:clamp(18px,2.2vw,30px)}
+#home .hero-title-robot-row{display:flex!important;align-items:center;justify-content:flex-start;gap:clamp(8px,1.4vw,18px)}
+#home .hero-robot-slot{flex:none;gap:4px}
+#home .helper-launcher.robot-beside-title img{width:clamp(106px,11vw,151px)}
+#home .helper-launcher.robot-beside-title>span{padding:5px 8px}
+#home .helper-launcher.robot-beside-title>span strong{font-size:clamp(.7rem,1vw,.9rem)}
+#home .helper-launcher.robot-beside-title>span small{font-size:.7rem}
+#home .home-brand-copy{min-width:0;display:grid;gap:9px;align-items:center}
+#home .home-brand-copy .home-brand-tagline{text-align:left;font-size:clamp(1.15rem,1.85vw,1.62rem);line-height:1.25;margin:0}
+#home .home-brand-copy .home-consult-question{text-align:left;font-size:clamp(.9rem,1.24vw,1.1rem);line-height:1.35;margin:0}
+#home .home-consult-search{margin-top:0;max-width:100%;width:100%}
+#home .home-consult-search .design-search-form{min-height:64px;border:2px solid #377d50;box-shadow:0 6px 22px #235d3b24;background:#fff}
+#home .home-consult-search .design-search-form:hover,#home .home-consult-search .design-search-form:focus-within{border-color:#235d3b;box-shadow:0 0 0 3px #f5d95a50,0 8px 22px #235d3b24}
+#home .home-consult-search input{font-size:clamp(.85rem,1.13vw,1.02rem);font-weight:600}
+#home .home-consult-search .design-search-form button{background:#ffe100;color:#102e1c;font-weight:850}
+@media(max-width:760px){#home.hero-editorial .hero-copy{gap:10px;padding:20px 14px}#home .helper-launcher.robot-beside-title img{width:100px}#home .home-brand-copy .home-brand-tagline{font-size:1.12rem}#home .home-brand-copy .home-consult-question{font-size:.89rem}#home .home-consult-search .design-search-form{min-height:54px}}

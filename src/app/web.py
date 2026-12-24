@@ -115,10 +115,10 @@ def sample_popularity_chart():
     groups=[]
     for age,ko,en,count,_ in DEMO_GROUPS:
         counts=Counter(r["menu_id"] for r in rows if r["age_group"]==age)
-        groups.append(f'<article class="popularity-age-card"><div class="popularity-card-head"><h3>{bi(ko,en)}</h3><span class="popularity-top-label">{count}{bi("건"," orders")}</span></div><ol class="popularity-list">{ranks(counts,3)}</ol></article>')
+        groups.append(f'<article class="popularity-age-card"><div class="popularity-card-head"><h3>{bi(ko+" 1위",en+" #1")}</h3></div><ol class="popularity-list">{ranks(counts,1)}</ol></article>')
     overall=Counter(r["menu_id"] for r in rows)
-    return (f'<section id="age-popularity" class="home-discovery age-chart-section" data-store-view="meal-plan" aria-labelledby="age-chart-title"><div class="discovery-heading"><p class="section-kicker">HANSANG POPULAR MENU</p><h2 id="age-chart-title">{bi("연령대별 인기 메뉴","Most popular meals by age")} <span class="chart-example">{bi("MOCK 100건","100 mock orders")}</span></h2><p>{bi("가상 주문 100건을 집계한 연령대별 TOP 3와 전체 순위입니다. 실제 판매 기록이 아닙니다.","Rankings calculated from 100 fictional orders, not real sales.")}</p></div>'
-            f'<div class="popularity-age-grid">{"".join(groups)}</div><article class="popularity-overall"><div class="popularity-card-head"><h3>{bi("전체 인기 메뉴 TOP 5","Overall top 5")}</h3><span class="chart-example">{bi("예시 주문 건수","Mock order count")}</span></div><ol class="popularity-list">{ranks(overall,5)}</ol></article><a class="button chart-plan-link" href="#meal-plan">{bi("나만의 밀키트 구성하기 →","Build your own meal kit →")}</a></section>')
+    return (f'<section id="age-popularity" class="home-discovery age-chart-section" data-store-view="meal-plan" aria-labelledby="age-chart-title"><div class="discovery-heading"><p class="section-kicker">HANSANG POPULAR MENU</p><h2 id="age-chart-title">{bi("인기 메뉴","Popular meals")} <span class="chart-example">{bi("MOCK 100건","100 mock orders")}</span></h2><p>{bi("가상 주문 100건 기준 · 실제 판매 기록이 아닙니다.","Rankings calculated from 100 fictional orders, not real sales.")}</p></div>'
+            f'<article class="popularity-overall"><div class="popularity-card-head"><h3>{bi("전체 인기 메뉴 TOP 5","Overall top 5")}</h3><span class="chart-example">{bi("예시 주문 건수","Mock order count")}</span></div><ol class="popularity-list">{ranks(overall,5)}</ol></article><div class="popularity-age-grid">{"".join(groups)}</div><a class="button chart-plan-link" href="#meal-plan">{bi("나만의 밀키트 구성하기 →","Build your own meal kit →")}</a></section>')
 
 
 NAVIGATION = (

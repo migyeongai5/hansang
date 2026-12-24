@@ -182,10 +182,16 @@ const supportPanel = document.querySelector(".helper-support");
 const phoneLanguage = document.querySelector("#phone-language");
 
 function presentHelper() {
-  if (helper.open) helper.close();
-  if(location.hash!=="#home")location.hash="home";
-  requestAnimationFrame(()=>document.getElementById("home-consult-input")?.focus());
+  if(helper.open)return;
+  if(supportPanel&&modalDock)modalDock.append(supportPanel);
+  helper.showModal();
+  requestAnimationFrame(()=>document.getElementById("support-question")?.focus());
 }
+const homeSearchLauncher=document.getElementById("home-consult-form");
+homeSearchLauncher?.addEventListener("click",event=>{event.preventDefault();presentHelper();});
+homeSearchLauncher?.addEventListener("submit",event=>{event.preventDefault();presentHelper();});
+document.getElementById("home-consult-input")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();presentHelper();}});
+helper.addEventListener("click",event=>{const link=event.target.closest("a[href^='#']");if(link&&helper.open)helper.close();});
 helper.addEventListener("close", () => {
   if (!helper.open && supportPanel && phoneDock) phoneDock.append(supportPanel);
 });
@@ -455,7 +461,16 @@ window.addEventListener("hashchange", updateLanguageLinks);
         const label = document.createElement("strong"), p = document.createElement("p");
         label.textContent = section.dataset.detail; p.textContent = row.content;
         if(row.rating===5){const stars=document.createElement("span");stars.className="review-stars";stars.textContent="★★★★★ 5.0";stars.setAttribute("aria-label",en?"Sample rating 5 out of 5":"예시 별점 5점 만점");title.append(" ",stars);}
-        summary.append(number,title); body.append(label,p); details.append(summary,body); li.append(details); return li;
+        if(row.category==="REVIEW"){
+          const photo=document.createElement("span"),badge=document.createElement("span"),idx=mockPosts.filter(post=>post.category==="REVIEW").indexOf(row);
+          summary.classList.add("review-with-photo");
+          photo.className="review-meal-photo";photo.setAttribute("role","img");
+          photo.setAttribute("aria-label",en?"AI-generated sample meal photo":"AI-generated example photo");
+          photo.style.backgroundPosition=(idx%2?100:0)+"% "+(Math.floor(idx/2)*25)+"%";
+          badge.className="review-photo-label";badge.textContent=en?"AI SAMPLE":"AI 예시";
+          photo.append(badge);summary.append(number,photo,title);
+        }else{summary.append(number,title);}
+        body.append(label,p); details.append(summary,body); li.append(details); return li;
       });
       list.replaceChildren(...nodes);
       status.textContent = safeRows.length ? String(safeRows.length) + " " + section.dataset.count : section.dataset.empty;
@@ -616,6 +631,11 @@ window.addEventListener("hashchange", updateLanguageLinks);
     const q = question.value.trim();
     if (!q || send.disabled) return;
     const lang = language();
+    if(!selectedTopic&&/(식단|추천|원하는 메뉴|아침|점심|저녁|끼니|연어|닭가슴살|채소|meal|recommend|breakfast|lunch|dinner|salmon|vegetable)/i.test(q)&&!/(가격|배송|주문|계정|로그인|결제|price|delivery|account|payment|order)/i.test(q)){
+      appendMessage("user",q);question.value="";
+      appendMessage("agent",lang==="en"?"Here are three meal kits for you.":"원하시는 조건에 맞는 밀키트 3가지를 추천해 드릴게요.");
+      window.dispatchEvent(new CustomEvent("hansang-modal-meal-design",{detail:{query:q}}));return;
+    }
     const topic=guides[lang].topics.find(x=>x[0]===selectedTopic);
     if(topic&&selectedTopic!=="other"){
       appendMessage("user",q);question.value="";appendGuide(topic);question.focus();return;
@@ -830,16 +850,39 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     const makeButton=(text,aria,cls)=>{
       const b=element("button",text,cls);b.type="button";b.setAttribute("aria-label",aria);return b;
     };
-    entries.forEach((card,i)=>{card.classList.add("hero-weekly-card");card.hidden=i!==0;});
+    const mealThumbs=entries.map(card=>card.querySelector(".weekly-visual").cloneNode(true));
+    const captions=en?["Before work","Lunch break","A meal with my dog","Relax after work","Dinner with TV","A slow Saturday","Peaceful Sunday"]:["출근 전 든든한 한 끼","직장인의 건강한 점심","반려견과 함께하는 식사","퇴근 후 편안한 저녁","TV와 함께 즐기는 식사","여유로운 토요일","편안한 일요일"];
+    entries.forEach((card,i)=>{
+      card.classList.add("hero-weekly-card");card.hidden=i!==0;
+      const pic=card.querySelector(".weekly-visual");
+      pic.replaceChildren();pic.classList.add("weekly-lifestyle-photo");
+      pic.style.backgroundImage='url("/web-assets/hansang-weekly-lifestyle.jpg")';
+      pic.style.backgroundSize="200% 400%";
+      pic.style.backgroundPosition=(i%2?100:0)+"% "+(Math.floor(i/2)*100/3)+"%";
+      pic.setAttribute("role","img");pic.setAttribute("aria-label",captions[i]);
+      const caption=element("span",captions[i],"weekly-lifestyle-caption");
+      pic.append(caption);
+    });
     slides.replaceChildren(...entries);
     const prev=makeButton("‹",label[0],"hero-weekly-arrow"),next=makeButton("›",label[1],"hero-weekly-arrow");
     const pause=makeButton("Ⅱ",label[2],"hero-weekly-pause");
     const dots=element("div",undefined,"hero-weekly-days");
     const buttons=days.map((d,i)=>{const b=makeButton(d,en?entries[i].querySelector("strong").textContent:d+"요일","hero-weekly-day");b.addEventListener("click",()=>{show(i);schedule();});dots.append(b);return b;});
+    const home=document.querySelector("#home");
+    let strip=document.querySelector("#home-weekly-strip");
+    if(!strip&&home){strip=element("section",undefined,"home-weekly-strip");strip.id="home-weekly-strip";home.append(strip);}
+    const photoButtons=days.map((d,i)=>{
+      const b=makeButton("",en?entries[i].querySelector("strong").textContent+" meal kit shopping":d+"요일 밀키트 담기","home-weekly-tile");
+      const thumb=mealThumbs[i];thumb.classList.remove("weekly-visual");thumb.classList.add("home-weekly-thumb");
+      b.append(thumb,element("strong",d),element("small",en?"Shop ›":"담기 ›","home-weekly-shop-label"));
+      b.addEventListener("click",()=>{show(i);location.hash="meal-plan";schedule();});return b;
+    });
+    if(strip){const heading=element("h2",en?"Weekly menu":"일주일 메뉴","home-weekly-strip-title");heading.append(element("span",en?"Select a day to shop":"요일을 눌러 밀키트 담기","home-weekly-strip-hint"));const grid=element("div",undefined,"home-weekly-strip-grid");grid.append(...photoButtons);strip.replaceChildren(heading,grid);}
     function show(n){
       index=(n+entries.length)%entries.length;
       entries.forEach((card,i)=>{card.hidden=i!==index;});
       buttons.forEach((b,i)=>b.setAttribute("aria-current",i===index?"true":"false"));
+      photoButtons.forEach((b,i)=>b.setAttribute("aria-current",i===index?"true":"false"));
       panel.dataset.day=String(index+1);
     }
     function schedule(){
@@ -1018,7 +1061,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   }
   function showTasteRecommendations(pref){
     const panel=$("design-recommendations"),grid=$("design-rec-grid"),note=$("design-rec-note"),add=$("design-rec-add"),total=$("design-rec-total");if(!panel)return;
-    const recDock=pref.home?$("home-recommendations-dock"):$("my-design");if(recDock&&panel.parentElement!==recDock)recDock.append(panel);panel.hidden=false;grid.replaceChildren();
+    const recDock=pref.modal?$("helper-recommendations-dock"):pref.home?$("home-recommendations-dock"):$("my-design");if(recDock&&panel.parentElement!==recDock)recDock.append(panel);panel.hidden=false;grid.replaceChildren();
     const terms=pref.avoid.toLowerCase().split(/[,，;\s]+/).filter(Boolean),allowed=state.catalog.filter(m=>pref.slots.some(slot=>m.slots.includes(slot))&&!terms.some(t=>m.name.toLowerCase().includes(t))&&(!pref.maxCalories||(nutrition(m.id)?.kcal||Infinity)<=pref.maxCalories));
     const genericTerms=new Set(["채소","밥","현미","잡곡","죽","국","vegetable","rice","soup","stew"]);
     const nameMatches=m=>(pref.searchTerms||[]).reduce((n,t)=>n+(m.name.toLowerCase().includes(t)?(genericTerms.has(t)?1:3):0),0);
@@ -1047,11 +1090,12 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       if(!state.plan){note.textContent=words.error;update();return;}
       state.selected.clear();for(const x of chosen){const i=state.plan.meals.findIndex((m,i)=>m.slot===x.slot&&!state.selected.has(i));if(i<0)continue;state.ids[i]=x.menu.id;state.selected.add(i);}
       if(!state.selected.size){note.textContent=words.error;update();return;}
-      state.revision++;resetReview();draw();location.hash="meal-plan";review.click();update();
+      state.revision++;resetReview();draw();if(pref.modal&&helper.open)helper.close();location.hash="meal-plan";review.click();update();
     };
     requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
   }
   window.addEventListener("hansang-preview-taste",e=>{if(state.catalog.length)showTasteRecommendations(e.detail);else pendingTaste=e.detail;});
+  window.addEventListener("hansang-modal-meal-design",e=>{const pref={...parseDesignQuery(e.detail.query),modal:true};if(state.catalog.length)showTasteRecommendations(pref);else pendingTaste=pref;});
   const designSearch=$("design-search-form"),designInput=$("design-search-input"),designStatus=$("design-search-status");
   if(designInput&&en){designInput.placeholder="e.g. Salmon and vegetables for dinner";designInput.setAttribute("aria-label","Describe your ideal meal");designSearch.querySelector("button").setAttribute("aria-label","Recommend meals");}
   const homeConsult=$("home-consult-form"),homeInput=$("home-consult-input");
@@ -1099,6 +1143,9 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const original=document.createComment('helper-launcher-home');robot.before(original);
   const row=document.createElement('div');row.className='hero-title-robot-row';title.before(row);row.append(title);
   const slot=document.createElement('div');slot.className='hero-robot-slot';row.append(slot);
+  const brand=document.querySelector("#home .home-brand-tagline"),question=document.querySelector("#home .home-consult-question");
+  if(brand&&question){const copy=document.createElement("div");copy.className="home-brand-copy";copy.append(brand,question);row.append(copy);}
+
   let scheduled=false;
   function place(){
     scheduled=false;
@@ -1171,7 +1218,7 @@ for(const label of document.querySelectorAll('#open-helper > span strong,.phone-
 
 // All AI 상담 entrances open the single existing Hansangbot conversation.
 for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],.footer-links a[href="#phone-assistant"]')){
-  link.removeAttribute('aria-haspopup');link.setAttribute('aria-controls','home-consult-input');link.addEventListener('click',event=>{event.preventDefault();presentHelper();});
+  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls','order-helper');link.addEventListener('click',event=>{event.preventDefault();presentHelper();});
 }
 
 /* The owner's new four-line home message, using the existing translated page language. */
