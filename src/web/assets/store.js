@@ -182,8 +182,9 @@ const supportPanel = document.querySelector(".helper-support");
 const phoneLanguage = document.querySelector("#phone-language");
 
 function presentHelper() {
-  if (supportPanel && modalDock) modalDock.append(supportPanel);
-  helper.showModal();
+  if (helper.open) helper.close();
+  if(location.hash!=="#home")location.hash="home";
+  requestAnimationFrame(()=>document.getElementById("home-consult-input")?.focus());
 }
 helper.addEventListener("close", () => {
   if (!helper.open && supportPanel && phoneDock) phoneDock.append(supportPanel);
@@ -569,7 +570,36 @@ window.addEventListener("hashchange", updateLanguageLinks);
     updateTopicInput();
   }
   renderTopics();
-   document.querySelectorAll("[data-home-support-topic]").forEach(button=>button.addEventListener("click",()=>{if(!helper.open)openHelper.click();quick.querySelector('[data-support-topic="'+button.dataset.homeSupportTopic+'"]')?.click();}));
+   const homeField=document.getElementById("home-consult-input"),homeLog=document.getElementById("home-consult-replies"),homeButtons=[...document.querySelectorAll("[data-home-support-topic]")];
+   const homeLocale=document.documentElement.lang==="en"?"en":"ko";
+   const homeGuides=guides[homeLocale];
+   function homeSelect(key){
+     const topic=homeGuides.topics.find(t=>t[0]===key);
+     if(!topic||!homeField)return;
+     const previous=homeGuides.topics.find(t=>homeField.value.trimStart().startsWith(t[1]));
+     const rest=previous?homeField.value.trimStart().slice(previous[1].length).trimStart():homeField.value.trim();
+     homeField.value=topic[1]+" "+rest;
+     homeButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.homeSupportTopic===key)));
+     homeField.focus();homeField.setSelectionRange(homeField.value.length,homeField.value.length);
+   }
+   homeButtons.forEach(button=>button.addEventListener("click",()=>homeSelect(button.dataset.homeSupportTopic)));
+   homeField?.addEventListener("input",()=>{const topic=homeGuides.topics.find(t=>homeField.value.trimStart().startsWith(t[1]));homeButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.homeSupportTopic===topic?.[0])));});
+   function homeMessage(role,text,links=[]){
+    const p=document.createElement("p");p.className="home-consult-message "+role;const body=document.createElement("span");body.textContent=text;p.append(body);
+    if(links.length){const actions=document.createElement("div");actions.className="support-guide-links";links.forEach(([label,url])=>{const a=document.createElement("a");a.textContent=label;a.href=url;actions.append(a);});p.append(actions);}
+    homeLog.hidden=false;homeLog.append(p);while(homeLog.children.length>10)homeLog.firstElementChild.remove();return p;
+   }
+   let homeBusy=false;
+   window.addEventListener("hansang-home-support",async event=>{
+    const q=event.detail.query,topic=homeGuides.topics.find(t=>q.toLowerCase().startsWith(t[1].toLowerCase()));
+    if(!topic||!homeLog)return;
+    event.preventDefault();if(homeBusy)return;
+    let panel=document.getElementById("design-recommendations");if(panel?.closest("#home"))panel.hidden=true;
+    homeMessage("customer",q);
+    if(topic[0]!=="other"){homeMessage("agent",topic[2],topic[3]);homeField.value="";homeButtons.forEach(b=>b.setAttribute("aria-pressed","false"));homeField.focus();return;}
+    homeBusy=true;const submitHome=document.querySelector("#home-consult-form button");submitHome.disabled=true;const waiting=homeMessage("agent",homeLocale==="en"?"Checking your question…":"질문을 확인하고 있어요…");
+    try{const r=await fetch("/item/meal-plan/support",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({product_id:product.value||"bibimbap",question:q,audience:audience.value,lang:homeLocale})});if(!r.ok)throw Error();const data=await r.json();if(typeof data.answer!=="string")throw Error();waiting.remove();homeMessage("agent",data.answer+(data.source?"\n\n"+data.source:""));}catch{waiting.remove();homeMessage("agent",homeLocale==="en"?"Unable to answer right now. Please try again.":"지금은 답변을 준비하지 못했어요. 다시 시도해 주세요.");}finally{homeBusy=false;submitHome.disabled=false;homeField.value="";homeButtons.forEach(b=>b.setAttribute("aria-pressed","false"));homeField.focus();}
+   });
   languageControl.addEventListener("change",renderTopics);
   quick.addEventListener("click",event=>{
     const button=event.target.closest("[data-support-topic]");
@@ -988,7 +1018,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   }
   function showTasteRecommendations(pref){
     const panel=$("design-recommendations"),grid=$("design-rec-grid"),note=$("design-rec-note"),add=$("design-rec-add"),total=$("design-rec-total");if(!panel)return;
-    panel.hidden=false;grid.replaceChildren();
+    const recDock=pref.home?$("home-recommendations-dock"):$("my-design");if(recDock&&panel.parentElement!==recDock)recDock.append(panel);panel.hidden=false;grid.replaceChildren();
     const terms=pref.avoid.toLowerCase().split(/[,，;\s]+/).filter(Boolean),allowed=state.catalog.filter(m=>pref.slots.some(slot=>m.slots.includes(slot))&&!terms.some(t=>m.name.toLowerCase().includes(t))&&(!pref.maxCalories||(nutrition(m.id)?.kcal||Infinity)<=pref.maxCalories));
     const genericTerms=new Set(["채소","밥","현미","잡곡","죽","국","vegetable","rice","soup","stew"]);
     const nameMatches=m=>(pref.searchTerms||[]).reduce((n,t)=>n+(m.name.toLowerCase().includes(t)?(genericTerms.has(t)?1:3):0),0);
@@ -1027,7 +1057,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const homeConsult=$("home-consult-form"),homeInput=$("home-consult-input");
    if(homeConsult&&homeInput&&designSearch&&designInput){
     if(en){homeInput.placeholder="e.g. Salmon and vegetables for dinner";homeInput.setAttribute("aria-label","Describe your ideal meal");homeConsult.querySelector("button").setAttribute("aria-label","Start meal consultation");}
-    homeConsult.addEventListener("submit",e=>{e.preventDefault();const q=homeInput.value.trim();if(!q)return;designInput.value=q;location.hash="my-design";requestAnimationFrame(()=>designSearch.requestSubmit());});
+    homeConsult.addEventListener("submit",e=>{e.preventDefault();const q=homeInput.value.trim();if(!q)return;const supportEvent=new CustomEvent("hansang-home-support",{detail:{query:q},cancelable:true});if(!window.dispatchEvent(supportEvent))return;const pref={...parseDesignQuery(q),home:true};const log=$("home-consult-replies");if(log)log.hidden=true;if(state.catalog.length){showTasteRecommendations(pref);}else{pendingTaste=pref;}});
    }
    function parseDesignQuery(query){
     const q=query.toLowerCase().trim();
@@ -1141,7 +1171,7 @@ for(const label of document.querySelectorAll('#open-helper > span strong,.phone-
 
 // All AI 상담 entrances open the single existing Hansangbot conversation.
 for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],.footer-links a[href="#phone-assistant"]')){
-  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls','order-helper');link.addEventListener('click',event=>{event.preventDefault();if(!helper.open)openHelper.click();document.getElementById('support-question')?.focus();});
+  link.removeAttribute('aria-haspopup');link.setAttribute('aria-controls','home-consult-input');link.addEventListener('click',event=>{event.preventDefault();presentHelper();});
 }
 
 /* The owner's new four-line home message, using the existing translated page language. */

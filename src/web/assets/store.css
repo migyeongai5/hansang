@@ -1193,3 +1193,9 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 @media(max-width:900px){#home.hero-editorial .hero-copy{padding-top:22px}}
 
 #home .hero-copy > .home-consult-question{margin:0;text-align:center;font-size:clamp(1.05rem,1.6vw,1.3rem)}
+
+/* Home-only inline consultation; existing modal remains inaccessible. */
+.home-consult-replies{margin:14px 0 0;padding:12px;background:#fffdf8;border:1px solid #d5e2cd;border-radius:16px;text-align:left;display:grid;gap:10px;max-height:330px;overflow:auto}
+.home-consult-replies[hidden]{display:none!important}.home-consult-message{margin:0;padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:14px;font-size:.88rem;line-height:1.5;max-width:95%}.home-consult-message.customer{justify-self:end;background:#e9e7d4}.home-consult-message.agent{justify-self:start;background:#dff1e7;color:#235d3b}.home-consult-message .support-guide-links{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.home-consult-message a{color:#235d3b;text-decoration:underline;font-size:.85rem}
+#home-recommendations-dock{width:100%;max-width:100%}#home-recommendations-dock .design-recommendations{max-width:100%;margin-top:12px;padding:12px}#home-recommendations-dock .design-rec-grid{grid-template-columns:1fr;gap:9px}#home-recommendations-dock .design-rec-card{min-width:0}
+body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{display:none!important}

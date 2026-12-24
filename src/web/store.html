@@ -20,7 +20,6 @@
         </nav>
       </div>
       <nav class="main-menu" aria-label="$menu_label">
-        <a class="nav-design-feature" href="#my-design" data-store-nav="my-design"><span class="coverage-ko">나의 설계</span><span class="coverage-en">My Design</span></a>
         <a href="#home" data-store-nav="home">$nav_home</a>
         <a href="#seoul-branches" data-store-nav="seoul-branches"><span class="coverage-ko">지점찾기</span><span class="coverage-en">Find a Branch</span></a>
         <a href="#meal-plan" class="nav-meal-cart" data-store-nav="meal-plan"><span class="coverage-ko">밀키트 담기</span><span class="coverage-en">Add Meal Kits</span><svg class="nav-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3h3l2.2 11.2h12.3l2-8.2H6"/><circle cx="9" cy="19" r="1.7"/><circle cx="18" cy="19" r="1.7"/></svg></a>
@@ -47,7 +46,7 @@
       <div class="home-consult-search"><form id="home-consult-form" class="design-search-form" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="home-consult-input" type="search" maxlength="300" required aria-label="원하는 식단 입력" autocomplete="off" placeholder="예: 연어와 채소가 들어간 저녁 식단"><button type="submit" aria-label="식단 상담 시작">→</button></form>
 <div class="home-support-topics support-quick" role="group" aria-label="상담 유형">
 <button type="button" class="add" data-support-topic="price" data-home-support-topic="price"><span class="coverage-ko">가격</span><span class="coverage-en">Price</span></button><button type="button" class="add" data-support-topic="menu" data-home-support-topic="menu"><span class="coverage-ko">메뉴</span><span class="coverage-en">Menu</span></button><button type="button" class="add" data-support-topic="delivery" data-home-support-topic="delivery"><span class="coverage-ko">배송</span><span class="coverage-en">Delivery</span></button><button type="button" class="add" data-support-topic="account" data-home-support-topic="account"><span class="coverage-ko">계정</span><span class="coverage-en">Account</span></button><button type="button" class="add" data-support-topic="other" data-home-support-topic="other"><span class="coverage-ko">기타</span><span class="coverage-en">Other</span></button>
-</div></div>
+</div><div id="home-consult-replies" class="home-consult-replies" role="log" aria-live="polite" hidden></div><div id="home-recommendations-dock"></div></div>
       </div>
       <div class="hero-art hero-weekly-art">
         <section id="hero-weekly" class="hero-weekly" aria-label="$explore_title">
@@ -315,7 +314,7 @@ $popularity_chart
       </div>
     </div>
   </dialog>
-  <button class="helper-launcher" id="open-helper" type="button" aria-haspopup="dialog" lang="$locale">
+  <button class="helper-launcher" id="open-helper" type="button" aria-controls="home-consult-input" lang="$locale">
     <img src="/web-assets/hansang-table-robot.png" alt="" width="56" height="56">
     <span><strong lang="en">Hansang</strong><small data-helper-text="helper">$helper</small></span>
   </button>
