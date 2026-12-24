@@ -108,22 +108,22 @@ class FirstLineSupportTests(TestCase):
         from src.app.web import MEALS
         self.assertEqual(_HANSANG_SKUS, {meal[0] for meal in MEALS})
         self.assertEqual(len(_HANSANG_SKUS), 12)
-        with patch("src.app.aichat_app.item.get_product_spec", return_value=None), patch("src.app.aichat_app.aichat.create_wholesale_inquiry") as insert:
+        with patch("src.app.aichat_app.item.get_product_spec", return_value=None), patch("src.db.aichat.create_chat") as insert:
             for sku in sorted(_HANSANG_SKUS):
-                result = self.client.post("/aichat/support", json={"product_id":sku,"question":"MOQ?","audience":"buyer","lang":"en"})
+                result = self.client.post("/aichat/support", json={"product_id":sku,"question":"Storage?","lang":"en"})
                 self.assertEqual(result.status_code, 200)
                 self.assertFalse(result.json()["saved"])
-                self.assertTrue(result.json()["offer_wholesale"])
-                self.assertIn("Needs confirmation", result.json()["facts"]["moq"])
+                self.assertNotIn("offer_wholesale",result.json())
+                self.assertIn("Needs confirmation", result.json()["facts"]["meat_exclusion"])
             insert.assert_not_called()
 
     def test_verified_facts_and_missing_spec(self):
         fixture={"spec":{"verified":True,"source":"FICTIONAL TEST","storage_temperature_c":-20,"meat_excluded":True,"base_type":"SEAFOOD","box_units":8,"moq_boxes":20}}
         with patch("src.app.aichat_app.item.get_product_spec",return_value=fixture):
-            response=self.client.post("/aichat/support",json={"product_id":"gimbap","question":"Carton size and MOQ?","audience":"buyer","lang":"en"})
+            response=self.client.post("/aichat/support",json={"product_id":"gimbap","question":"Storage and ingredients?","lang":"en"})
             self.assertEqual(response.status_code,200)
-            self.assertEqual(response.json()["facts"]["box_units"],"8 units/carton")
-            self.assertEqual(response.json()["facts"]["moq"],"20 cartons")
+            self.assertEqual(response.json()["facts"]["storage_temperature"],"-20°C")
+            self.assertNotIn("moq",response.json()["facts"])
             self.assertEqual(response.json()["source"],"FICTIONAL TEST")
         fixture["spec"]["verified"]=False
         with patch("src.app.aichat_app.item.get_product_spec",return_value=fixture):
@@ -136,26 +136,13 @@ class FirstLineSupportTests(TestCase):
             self.assertEqual(response.status_code,200)
             self.assertEqual(response.json()["spec_status"],"unavailable")
 
-    def test_wholesale_is_explicit_disabled_by_default_and_safe_when_enabled(self):
-        from uuid import uuid4
-        payload={"request_id":str(uuid4()),"product_id":"gimbap","requested_boxes":25,"destination_country":"Test country","company_name":"Test company","business_email":"buyer@example.invalid","confirmed":False}
-        with patch.dict("os.environ",{"WHOLESALE_REQUESTS_ENABLED":"false"}),patch("src.app.aichat_app.aichat.create_wholesale_inquiry") as insert:
-            self.assertEqual(self.client.post("/aichat/wholesale",json=payload).status_code,422)
-            payload["confirmed"]=True
-            self.assertEqual(self.client.post("/aichat/wholesale",json=payload).status_code,503)
-            insert.assert_not_called()
-        with patch.dict("os.environ",{"WHOLESALE_REQUESTS_ENABLED":"true"}),patch("src.app.aichat_app.aichat.create_wholesale_inquiry",return_value="recorded") as insert:
-            response=self.client.post("/aichat/wholesale",json=payload)
-            self.assertEqual(response.status_code,200)
-            record=insert.call_args.args[0]
-            self.assertEqual(record["order_type"],"WHOLESALE")
-            self.assertEqual(record["status"],"REQUESTED")
-            self.assertEqual(record["requested_boxes"],25)
-            self.assertNotIn(payload["business_email"],response.text)
-            insert.return_value="already_recorded"
-            self.assertTrue(self.client.post("/aichat/wholesale",json=payload).json()["duplicate"])
-            insert.side_effect=RuntimeError
-            self.assertEqual(self.client.post("/aichat/wholesale",json=payload).status_code,503)
+    def test_retired_wholesale_endpoint_and_form_unavailable(self):
+        self.assertEqual(self.client.post("/aichat/wholesale",json={}).status_code,404)
+        page=self.client.get("/?lang=ko")
+        self.assertEqual(page.status_code,200)
+        self.assertNotIn('id="wholesale-form"',page.text)
+        self.assertIn('id="home-consult-form"',page.text)
+
 
 
 class MealPlanPreviewTests(TestCase):
@@ -283,7 +270,7 @@ class ApiPermissionTests(TestCase):
 
     def test_legacy_chat_never_reads_or_writes_history(self):
         client = TestClient(app)
-        with patch("src.app.aichat_app.aichat.list_chat") as history, patch("src.app.aichat_app.aichat.create_chat") as write, patch("src.app.aichat_app.ask_llm") as llm:
+        with patch("src.db.aichat.list_chat") as history, patch("src.db.aichat.create_chat") as write, patch("src.app.aichat_app.ask_llm") as llm:
             response = client.post("/aichat/", json={"user_id": "fixture", "question": "Test"})
             self.assertEqual(response.status_code, 410)
             history.assert_not_called()

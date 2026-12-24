@@ -183,4 +183,4 @@ def plan_support(model:SupportQuestionModel):
         answer="일반 밀키트 1개 10,000원, 새해한상 특가 3종은 10% 할인된 9,000원이며 무료배송입니다. 30일 플랜은 준비 중입니다. 나만의 밀키트에서 메뉴를 교체할 수 있습니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
     else:
         answer="Regular meal kits are KRW 10,000; three New Year specials are KRW 9,000 (10% off). Delivery is free. Monthly plans are not available yet. Customize menus in your meal kit. Nutrition, allergens and actual delivery require confirmation. Demo only."
-    return {"answer":answer,"offer_wholesale":False,"saved":False}
+    return {"answer":answer,"saved":False}

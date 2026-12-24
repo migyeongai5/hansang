@@ -468,22 +468,15 @@ window.addEventListener("hashchange", updateLanguageLinks);
   if (buttons.length) selectCategory(buttons[0]);
 })();
 
-/* First-line support: questions never submit wholesale inquiries. */
+/* First-line customer support. */
 (() => {
   const support = supportPanel;
   if (!support) return;
-  const audience = support.querySelector("#support-audience");
   const product = support.querySelector("#support-product");
   const log = support.querySelector("#support-log");
   const form = support.querySelector("#support-form");
   const question = support.querySelector("#support-question");
   const send = support.querySelector("#support-send");
-  const buyerButton = support.querySelector("#wholesale-open");
-  const panel = support.querySelector("#wholesale-panel");
-  const buyerForm = support.querySelector("#wholesale-form");
-  const submit = support.querySelector("#wholesale-submit");
-  const status = support.querySelector("#wholesale-status");
-  let offered = false, pendingId = null, pendingFingerprint = "";
   const strings = () => helperTranslations[helper.lang === "ko" ? "ko" : "en"];
   const language = () => helper.lang === "ko" ? "ko" : "en";
   function productOptions() {
@@ -505,16 +498,8 @@ window.addEventListener("hashchange", updateLanguageLinks);
     while (log.children.length > 30) log.firstElementChild.remove();
     log.scrollTop = log.scrollHeight;
   }
-  function updateBuyerButton() {
-    buyerButton.hidden = true;
-    if (buyerButton.hidden) {
-      panel.hidden = true; buyerButton.setAttribute("aria-expanded", "false");
-    }
-  }
-  productOptions(); updateBuyerButton();
+  productOptions();
   languageControl.addEventListener("change",productOptions);
-  audience.addEventListener("change", () => {offered = false; updateBuyerButton();});
-  product.addEventListener("change", () => {pendingId = null; pendingFingerprint = "";});
   // Four instant guides and one free-text inquiry, shared by every chatbot entrance.
   const quick = support.querySelector(".support-quick");
   const guides = {
@@ -653,52 +638,15 @@ window.addEventListener("hashchange", updateLanguageLinks);
     waiting.textContent = strings().helper_support_loading; log.append(waiting); log.scrollTop = log.scrollHeight;
     try {
       const response = await fetch("/item/meal-plan/support", {method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({product_id:product.value,question:q,audience:audience.value,lang})});
+        body:JSON.stringify({product_id:product.value,question:q,lang})});
       if (!response.ok) throw new Error("Support unavailable");
       const data = await response.json();
       if (typeof data.answer !== "string") throw new Error("Invalid answer");
       waiting.remove();
       appendMessage("agent",data.answer + (typeof data.source==="string" && data.source ? "\n\n" + (lang==="ko"?"상품정보 출처: ":"Product information source: ") + data.source : ""));
-      offered = Boolean(data.offer_wholesale); updateBuyerButton();
     } catch {
       waiting.remove(); appendMessage("agent",strings().helper_support_error);
     } finally {send.disabled = false; question.focus();}
-  });
-  buyerButton.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    buyerButton.setAttribute("aria-expanded",String(!panel.hidden));
-    if (!panel.hidden) buyerForm.querySelector('[name="requested_boxes"]').focus();
-  });
-  support.querySelector("#wholesale-cancel").addEventListener("click", () => {
-    if (submit.disabled) return;
-    panel.hidden = true; buyerButton.setAttribute("aria-expanded","false"); buyerButton.focus();
-  });
-  buyerForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (submit.disabled || !buyerForm.checkValidity() || !buyerForm.elements.confirmed.checked) return;
-    const data = {
-      product_id:product.value, requested_boxes:Number(buyerForm.elements.requested_boxes.value),
-      destination_country:buyerForm.elements.destination_country.value.trim(),
-      company_name:buyerForm.elements.company_name.value.trim(),
-      business_email:buyerForm.elements.business_email.value.trim(), confirmed:true
-    };
-    const fingerprint = JSON.stringify(data);
-    if (!pendingId || pendingFingerprint !== fingerprint) {
-      if (typeof crypto.randomUUID !== "function") {status.textContent = strings().helper_wholesale_error; return;}
-      pendingId = crypto.randomUUID(); pendingFingerprint = fingerprint;
-    }
-    submit.disabled = true; status.textContent = strings().helper_wholesale_sending;
-    try {
-      const response = await fetch("/aichat/wholesale",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
-        body:JSON.stringify({...data,request_id:pendingId})});
-      if (!response.ok) throw new Error("Inquiry not confirmed");
-      const reply = await response.json();
-      if (reply.recorded !== true || reply.order_type !== "WHOLESALE" || reply.request_id !== pendingId) throw new Error("Unexpected receipt");
-      status.textContent = strings().helper_wholesale_success + " " + strings().helper_wholesale_receipt + ": " + reply.request_id;
-      buyerForm.reset(); pendingId = null; pendingFingerprint = "";
-      panel.hidden = true; buyerButton.setAttribute("aria-expanded","false");
-    } catch {status.textContent = strings().helper_wholesale_error;}
-    finally {submit.disabled = false;}
   });
 })();
 

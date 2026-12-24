@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="$description">
   <title>$title</title>
-  <link rel="stylesheet" href="/web-assets/store.css?v=saleonly1">
-  <script src="/web-assets/store.js?v=saleonly1" defer></script>
+  <link rel="stylesheet" href="/web-assets/store.css?v=consumeronly1">
+  <script src="/web-assets/store.js?v=consumeronly1" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">$skip</a>
@@ -153,9 +153,6 @@ $popularity_chart
       <section class="helper-support" aria-labelledby="helper-support-title">
         <h3 id="helper-support-title" data-helper-text="helper">$helper</h3>
         <div class="helper-support-options" hidden>
-          <label><span data-helper-text="helper_audience">$helper_audience</span>
-            <select id="support-audience"><option value="consumer" data-helper-text="helper_consumer">$helper_consumer</option><option value="buyer" data-helper-text="helper_buyer">$helper_buyer</option></select>
-          </label>
           <label><span data-helper-text="helper_product_select">$helper_product_select</span><select id="support-product"></select></label>
         </div>
         <div id="support-log" class="support-log" role="log" aria-live="polite">
@@ -164,29 +161,12 @@ $popularity_chart
         <div class="helper-actions support-quick">
           <button type="button" class="add" data-support-quick="helper_support_storage" data-helper-text="helper_support_storage">$helper_support_storage</button>
           <button type="button" class="add" data-support-quick="helper_support_meat" data-helper-text="helper_support_meat">$helper_support_meat</button>
-          <button type="button" class="add" data-support-quick="helper_support_pack" data-helper-text="helper_support_pack">$helper_support_pack</button>
-          <button type="button" class="add" data-support-quick="helper_support_moq" data-helper-text="helper_support_moq">$helper_support_moq</button>
         </div>
         <form id="support-form" class="support-form">
           <label for="support-question" class="visually-hidden" data-helper-text="helper_question">$helper_question</label>
           <input id="support-question" type="text" maxlength="500" required placeholder="$helper_question">
           <button type="submit" class="add" id="support-send" data-helper-text="helper_send">$helper_send</button>
         </form>
-        <button type="button" class="order-button" id="wholesale-open" aria-controls="wholesale-panel" aria-expanded="false" data-helper-text="helper_wholesale_open" hidden>$helper_wholesale_open</button>
-        <p id="wholesale-status" class="demo-note" role="status" aria-live="polite"></p>
-        <section id="wholesale-panel" class="wholesale-panel" aria-labelledby="wholesale-title" hidden>
-          <h3 id="wholesale-title" data-helper-text="helper_wholesale_title">$helper_wholesale_title</h3>
-          <p class="demo-note" data-helper-text="helper_wholesale_note">$helper_wholesale_note</p>
-          <form id="wholesale-form" class="wholesale-form">
-            <label><span data-helper-text="helper_wholesale_boxes">$helper_wholesale_boxes</span><input name="requested_boxes" type="number" min="1" max="1000000" step="1" required></label>
-            <label><span data-helper-text="helper_wholesale_country">$helper_wholesale_country</span><input name="destination_country" type="text" minlength="2" maxlength="100" required></label>
-            <label><span data-helper-text="helper_wholesale_company">$helper_wholesale_company</span><input name="company_name" type="text" maxlength="150" required></label>
-            <label><span data-helper-text="helper_wholesale_email">$helper_wholesale_email</span><input name="business_email" type="email" maxlength="254" required autocomplete="email"></label>
-            <label class="wholesale-consent"><input name="confirmed" type="checkbox" required><span data-helper-text="helper_wholesale_consent">$helper_wholesale_consent</span></label>
-            <button class="order-button" id="wholesale-submit" type="submit" data-helper-text="helper_wholesale_send">$helper_wholesale_send</button>
-            <button class="add" type="button" id="wholesale-cancel" data-helper-text="helper_wholesale_cancel">$helper_wholesale_cancel</button>
-          </form>
-        </section>
       </section>
           </div>
           <div class="phone-home-bar" aria-hidden="true"><span></span></div>

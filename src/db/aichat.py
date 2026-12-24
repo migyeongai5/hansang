@@ -24,13 +24,3 @@ def list_chat( user_id, limit= 10 ):
 def delete_chat(user_id):
     result = get_client().table("aichat").delete().eq("user_id", user_id).execute().data
     return result
-
-def create_wholesale_inquiry(record):
-    """Insert a buyer-confirmed inquiry without public readback or data overwrite."""
-    try:
-        get_client().table("order").insert(record, returning="minimal").execute()
-        return "recorded"
-    except Exception as exc:
-        if getattr(exc, "code", None) == "23505":
-            return "already_recorded"
-        raise RuntimeError("Wholesale inquiry storage unavailable") from None

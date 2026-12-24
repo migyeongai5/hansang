@@ -27,21 +27,6 @@ create table if not exists public.item (
     updated_at timestamptz default now()
 );
 
-create table if not exists public."order" (
-    id uuid primary key,
-    order_type text not null default 'WHOLESALE' check (order_type = 'WHOLESALE'),
-    status text not null default 'REQUESTED' check (status in ('REQUESTED', 'CONTACTED', 'CLOSED')),
-    product_id text not null,
-    requested_boxes integer not null check (requested_boxes between 1 and 1000000),
-    destination_country text not null,
-    company_name text not null,
-    business_email text not null,
-    confirmed_at timestamptz not null default now()
-);
-alter table public."order" enable row level security;
-revoke all on table public."order" from anon, authenticated;
-grant insert on table public."order" to service_role;
-
 begin;
 alter table public.hansang_profiles
     add column if not exists preference_json jsonb,
