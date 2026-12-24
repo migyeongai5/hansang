@@ -11,6 +11,8 @@ create table if not exists public.board (
     id text primary key,
     title text,
     content text,
+    category text constraint board_category_valid
+        check (category in ('NOTICE', 'REVIEW', 'RECIPE')),
     created_at timestamptz default now()
 );
 
@@ -19,19 +21,11 @@ create table if not exists public.item (
     name text,
     price integer,
     rate numeric(5, 2),
+    spec jsonb constraint item_spec_is_object
+        check (spec is null or jsonb_typeof(spec) = 'object'),
     created_at timestamptz default now(),
     updated_at timestamptz default now()
 );
-
-alter table public.board
-    add column if not exists category text
-    constraint board_category_valid
-    check (category in ('NOTICE', 'REVIEW', 'RECIPE'));
-
-alter table public.item
-    add column if not exists spec jsonb
-    constraint item_spec_is_object
-    check (spec is null or jsonb_typeof(spec) = 'object');
 
 create table if not exists public."order" (
     id uuid primary key,
