@@ -47,7 +47,7 @@ py -3.12 -m venv .venv
 - Render 시작 명령: `python -m uvicorn src.app.main:app --host 0.0.0.0 --port $PORT`
 
 ## 운영 및 검증
-- 1개 10,000원, 할인 없음, 무료배송
+- 1개 10,000원, 새해한상 특가 3종 10% 할인(9,000원), 그 외 할인 없음, 무료배송
 - Supabase 연동 및 테스트 주문 저장 확인, 자동 테스트 26건 통과
 - 비로그인 관리자 체험 및 가상 주문은 실제 DB와 분리
 - 카카오 지도 개별 핀은 `KAKAO_MAP_JS_KEY` 설정 필요. 카카오 디벨로퍼스에 로컬 및 Render 도메인 등록 후 .env와 Render 환경변수에 설정.

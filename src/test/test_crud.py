@@ -167,16 +167,14 @@ class MealPlanPreviewTests(TestCase):
             plan=result.json()
             self.assertEqual(plan["meal_count"],7*count)
             self.assertEqual(plan["subtotal_price_krw"],70000*count)
-            self.assertEqual(plan["discount_percent"],0)
-            self.assertEqual(plan["total_price_krw"],70000*count)
+            expected_saving=sum(1000 for m in plan["meals"] if m["id"] in {"bibimbap-bowl","chicken-bowl","salmon-rice"})
+            self.assertEqual(plan["discount_krw"],expected_saving)
+            self.assertEqual(plan["total_price_krw"],70000*count-expected_saving)
             self.assertEqual(plan["shipping_fee_krw"],0)
         self.assertEqual(client.post("/item/meal-plan/preview",json={"days":30}).status_code,422)
-    def test_selected_quantity_fixed_prices(self):
+    def test_selected_quantity_promotional_prices(self):
         client = TestClient(app)
-        for qty, expected_total, expected_discount in (
-            (1, 10000, 0), (6, 60000, 0), (7, 70000, 0),
-            (8, 80000, 0), (21, 210000, 0),
-        ):
+        for qty in (1,6,7,8,21):
             with self.subTest(quantity=qty):
                 selected = list(range(qty))
                 result = client.post("/item/meal-plan/preview", json={
@@ -187,8 +185,9 @@ class MealPlanPreviewTests(TestCase):
                 self.assertEqual(plan["meal_count"], qty)
                 self.assertEqual(plan["selected_indices"], selected)
                 self.assertEqual(plan["subtotal_price_krw"], qty * 10000)
-                self.assertEqual(plan["discount_percent"], expected_discount)
-                self.assertEqual(plan["total_price_krw"], expected_total)
+                saving=sum(1000 for m in plan["meals"] if m["id"] in {"bibimbap-bowl","chicken-bowl","salmon-rice"})
+                self.assertEqual(plan["discount_krw"],saving)
+                self.assertEqual(plan["total_price_krw"],qty*10000-saving)
                 self.assertEqual(plan["shipping_fee_krw"], 0)
                 self.assertEqual(sum(batch["kits"] for batch in plan["delivery_batches"]), qty)
                 self.assertEqual(sum(item["quantity"] for batch in plan["delivery_batches"] for item in batch["packing_list"]), qty)
@@ -199,8 +198,22 @@ class MealPlanPreviewTests(TestCase):
         data={"days":7,"meals_per_day":3,"menu_ids":ids,"confirmed":True}
         result=client.post("/item/meal-plan/request-preview",json=data)
         self.assertEqual(result.status_code,200);receipt=result.json()
-        self.assertEqual(receipt["total_price_krw"],210000);self.assertEqual(receipt["menu_ids"][0],"rice-ball");self.assertFalse(receipt["recorded"])
+        self.assertEqual(receipt["total_price_krw"],207000);self.assertEqual(receipt["menu_ids"][0],"rice-ball");self.assertFalse(receipt["recorded"])
         self.assertEqual(client.post("/item/meal-plan/request-preview",json={**data,"confirmed":False}).status_code,400)
+    def test_new_year_sale_is_only_for_featured_menus(self):
+        client=TestClient(app)
+        catalog=client.get("/item/meal-plan/catalog").json()
+        sale={m["id"]:m for m in catalog["menus"] if m["sale_percent"]}
+        self.assertEqual(set(sale),{"bibimbap-bowl","chicken-bowl","salmon-rice"})
+        self.assertTrue(all(m["price_krw"]==9000 and m["original_price_krw"]==10000 for m in sale.values()))
+        ids=["bibimbap-bowl","japchae-tofu","salmon-rice","soft-tofu","chicken-bowl","tofu-roll","abalone-rice"]
+        plan=client.post("/item/meal-plan/preview",json={"days":7,"meals_per_day":1,"meal_slots":["lunch"],"menu_ids":ids,"selected_indices":[0,1,2]}).json()
+        self.assertEqual(plan["sale_count"],2)
+        self.assertEqual(plan["subtotal_price_krw"],30000)
+        self.assertEqual(plan["discount_krw"],2000)
+        self.assertEqual(plan["total_price_krw"],28000)
+        self.assertEqual([m["price_krw"] for m in plan["meals"]],[9000,10000,9000])
+
     def test_invalid(self):
         client=TestClient(app)
         for data in ({"days":8},{"days":7,"meals_per_day":4},{"days":7,"meals_per_day":2,"meal_slots":["dinner","dinner"]},{"days":7,"menu_ids":["pumpkin-porridge"]*21},{"days":7,"start_date":"2000-01-01"}):
@@ -350,7 +363,7 @@ class CloudMealAndOrderTests(TestCase):
         db=MagicMock()
         chain=db.table.return_value
         chain.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value=SimpleNamespace(data=[])
-        chain.insert.return_value.execute.return_value=SimpleNamespace(data=[{"id":oid,"total_price_krw":20000,"status":"TEST_REQUESTED"}])
+        chain.insert.return_value.execute.return_value=SimpleNamespace(data=[{"id":oid,"total_price_krw":18000,"status":"TEST_REQUESTED"}])
         with patch("src.app.web.cloud_enabled",return_value=True),patch("src.app.web.db_catalog_enabled",return_value=True),patch("src.app.web.get_client",return_value=db),patch("src.app.web.stored_cart",return_value=draft),patch("src.app.web.cart_plan",return_value=preview):
             with patch("src.app.web.current_member",return_value=None):
                 self.assertEqual(client.post("/account/orders",json={"confirmed":True,"request_id":oid}).status_code,401)
@@ -363,10 +376,10 @@ class CloudMealAndOrderTests(TestCase):
                 record=chain.insert.call_args.args[0]
                 self.assertEqual(record["customer_id"],owner)
                 self.assertEqual(record["quantity"],2)
-                self.assertEqual(record["total_price_krw"],20000)
+                self.assertEqual(record["total_price_krw"],18000)
                 self.assertEqual(len(record["meals"]),2)
                 chain.insert.reset_mock()
-                chain.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value=SimpleNamespace(data=[{"id":oid,"total_price_krw":20000,"status":"TEST_REQUESTED"}])
+                chain.select.return_value.eq.return_value.eq.return_value.limit.return_value.execute.return_value=SimpleNamespace(data=[{"id":oid,"total_price_krw":18000,"status":"TEST_REQUESTED"}])
                 self.assertEqual(client.post("/account/orders",json={"confirmed":True,"request_id":oid}).status_code,200)
                 chain.insert.assert_not_called()
 

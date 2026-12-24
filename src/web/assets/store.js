@@ -750,7 +750,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const $ = id => document.getElementById(id);
   const en = document.documentElement.lang === "en";
   const words = en ? {
-    loading:"Building your recommended plan…", ready:"Choose a replacement for any day. The price stays the same.",
+    loading:"Building your recommended plan…", ready:"Choose a replacement for any day. New Year discounts apply to eligible meals.",
     error:"Could not load the plan. Check your date and try again.", week:"Batch", day:"Day", change:"Replace menu",
     meal:" meals", batch:" proposed deliveries", total:"Meal kit total", date:"Proposed", submitted:"Demo request prepared: ",
     noOrder:"No actual order or delivery was created. View the preview in My account or Admin in this browser.",
@@ -826,10 +826,45 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const combos={1:[["breakfast"],["lunch"],["dinner"]],2:[["breakfast","lunch"],["breakfast","dinner"],["lunch","dinner"]],3:[["breakfast","lunch","dinner"]]};
   const count=()=>Number($("plan-meals-per-day").value);
   function updateSlots(){const select=$("plan-slots");select.replaceChildren();for(const slots of combos[count()]){const opt=element("option",slots.map(s=>slotLabels[s]).join(" + "));opt.value=slots.join(",");select.append(opt);}select.selectedIndex=select.options.length-1;}
-  function updatePrices(){ $("plan-week-original").hidden=true;$("plan-week-price").textContent=fmt(70000*count());$("plan-week-info").textContent=en?"Pay for selected kits · Free delivery":"선택 수량만큼 결제 · 무료배송"; }
-  function quoteText(plan){return (en?"Per kit ":"개당 ")+fmt(plan.unit_price_krw)+" · "+(en?"Free delivery":"무료배송");}
+  function updatePrices(){ $("plan-week-original").hidden=true;$("plan-week-price").textContent=fmt(70000*count());$("plan-week-info").textContent=en?"10% off selected specials · Free delivery":"특가 메뉴 10% 할인 · 선택 수량만큼 결제 · 무료배송"; }
+  function quoteText(plan){return (plan.discount_krw?(en?"New Year savings ":"새해한상 할인 ")+fmt(plan.discount_krw)+" · ":"")+(en?"Free delivery":"무료배송");}
   function payload(ids){return {days:Number(section.querySelector('input[name="plan-duration"]:checked').value),meals_per_day:count(),meal_slots:$("plan-slots").value.split(","),style:$("plan-style").value,start_date:$("plan-start").value||null,menu_ids:ids||null,lang:en?"en":"ko"};}
   function visual(menu){const box=element("div",undefined,"plan-meal-visual");setVisual(box,menu);return box;}
+  const priceFor=id=>state.catalog.find(m=>m.id===id)?.price_krw??10000;
+  const specialGrid=$("new-year-special-grid");
+  const specialNotice=$("new-year-special-status");
+  const specialReview=$("new-year-special-review");
+  function specialPrice(menu){
+    const row=element("div",undefined,"new-year-price");
+    if(menu.sale_percent){row.append(element("del",fmt(menu.original_price_krw)),element("strong",fmt(menu.price_krw)),element("b",menu.sale_percent+"%"));}
+    else row.append(element("strong",fmt(menu.price_krw??10000)));
+    return row;
+  }
+  function renderSpecials(){
+    if(!specialGrid)return;
+    specialGrid.replaceChildren();
+    for(const menu of state.catalog.filter(m=>m.sale_percent===10)){
+      const card=element("article",undefined,"new-year-special-card");
+      const pic=visual(menu);
+      const copy=element("div",undefined,"new-year-special-copy");
+      const btn=element("button",en?"Add special":"특가 담기","new-year-add");btn.type="button";btn.disabled=!state.plan;
+      btn.addEventListener("click",()=>{
+        if(!state.plan||$("plan-generate").disabled)return;
+        const eligible=i=>!state.selected.has(i)&&menu.slots.includes(state.plan.meals[i].slot);
+        let i=state.ids.findIndex((id,i)=>id===menu.id&&eligible(i));
+        if(i<0)i=state.ids.findIndex((id,i)=>eligible(i));
+        if(i<0){specialNotice.textContent=en?"No available meal slot. Deselect a meal first.":"비어 있는 식사 시간이 없어요. 담을 메뉴를 먼저 선택 해제해 주세요.";return;}
+        state.ids[i]=menu.id;state.selected.add(i);state.revision++;resetReview();draw();
+        const m=state.plan.meals[i];
+        specialNotice.textContent=(en?"Added: ":"담기 완료: ")+menu.name+" · "+m.day+(en?" day ":"일차 ")+m.slot_label;
+      });
+      copy.append(element("h3",menu.name),specialPrice(menu),btn);
+      card.append(pic,copy);specialGrid.append(card);
+    }
+    if(!specialGrid.children.length)specialGrid.append(element("p",en?"Special menus are unavailable right now.":"현재 특가 메뉴를 불러오지 못했어요."));
+  }
+  specialReview?.addEventListener("click",()=>review.click());
+
   function setVisual(box,menu){box.replaceChildren();box.style.backgroundImage="";box.style.backgroundSize="";box.style.backgroundPosition="";if(menu.image&&Number.isInteger(menu.image_tile)){box.style.backgroundImage='url("'+menu.image+'")';box.style.backgroundSize="300% 300%";box.style.backgroundPosition=(menu.image_tile%3)*50+"% "+Math.floor(menu.image_tile/3)*50+"%";}else if(menu.image){const img=element("img");img.src=menu.image;img.alt="";img.loading="lazy";box.append(img);}else box.append(element("span","🍽","plan-fallback"));}
 
   // Support the current running server's cached template until the next restart.
@@ -861,7 +896,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       card.classList.add("hero-weekly-card");card.hidden=i!==0;
       const pic=card.querySelector(".weekly-visual");
       pic.replaceChildren();pic.classList.add("weekly-lifestyle-photo");
-      pic.style.backgroundImage='url("/web-assets/hansang-weekly-lifestyle.jpg")';
+      pic.style.backgroundImage='url("/web-assets/hansang-weekly-lifestyle.jpg?v=closeup2")';
       pic.style.backgroundSize="200% 400%";
       pic.style.backgroundPosition=(i%2?100:0)+"% "+(Math.floor(i/2)*100/3)+"%";
       pic.setAttribute("role","img");pic.setAttribute("aria-label",captions[i]);
@@ -935,11 +970,11 @@ if (homePhoneSection && "IntersectionObserver" in window) {
          const pick=element("label",undefined,"plan-pick"),check=element("input");check.type="checkbox";check.checked=state.selected.has(i);check.dataset.pickIndex=String(i);check.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+menu.name+" "+(en?"add":"담기"));
          pick.append(check,element("span",en?"Add":"담기"));inner.append(pick);
          check.addEventListener("change",()=>{if(check.checked)state.selected.add(i);else state.selected.delete(i);tile.classList.toggle("meal-selected",check.checked);state.revision++;resetReview();updateSelection();});
-        inner.append(element("span",slotLabels[slot],"plan-slot"),element("h3",menu.name));
+        inner.append(element("span",slotLabels[slot],"plan-slot"),element("h3",menu.name));const mealPrice=specialPrice(menu);inner.append(mealPrice);
         const nutrient=element("small",nutritionText(menu.id),"plan-meal-nutrition");inner.append(nutrient);
         const label=element("label",words.change),select=element("select");select.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+words.change);select.dataset.day=String(day);select.dataset.slot=slot;
         state.catalog.filter(m=>m.slots.includes(slot)).forEach(m=>{const opt=element("option",m.name);opt.value=m.id;opt.selected=m.id===menu.id;select.append(opt);});
-        select.addEventListener("change",()=>{state.ids[i]=select.value;state.revision++;resetReview();const chosen=state.catalog.find(m=>m.id===select.value);setVisual(pic,chosen);inner.querySelector("h3").textContent=chosen.name;check.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+chosen.name+" "+(en?"add":"담기"));nutrient.textContent=nutritionText(chosen.id);updateNutrition();});
+        select.addEventListener("change",()=>{state.ids[i]=select.value;state.revision++;resetReview();const chosen=state.catalog.find(m=>m.id===select.value);setVisual(pic,chosen);inner.querySelector("h3").textContent=chosen.name;check.setAttribute("aria-label",day+" "+slotLabels[slot]+" "+chosen.name+" "+(en?"add":"담기"));nutrient.textContent=nutritionText(chosen.id);mealPrice.replaceChildren(...specialPrice(chosen).children);updateSelection();});
         label.append(select);inner.append(label);
         const chooseBtn=element("button",en?"Choose meal":"메뉴 직접 선택","menu-picker-button");chooseBtn.type="button";
         chooseBtn.addEventListener("click",()=>{
@@ -948,7 +983,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
           options.replaceChildren();
           for(const option of state.catalog.filter(m=>m.slots.includes(slot))){
             const btn=element("button",undefined,"menu-choice-card");btn.type="button";btn.setAttribute("aria-pressed",String(state.ids[i]===option.id));
-            btn.append(visual(option),element("strong",option.name),element("small",nutritionText(option.id),"plan-meal-nutrition"));
+            btn.append(visual(option),element("strong",option.name),element("small",nutritionText(option.id),"plan-meal-nutrition"),specialPrice(option));
             btn.addEventListener("click",()=>{select.value=option.id;select.dispatchEvent(new Event("change",{bubbles:true}));dlg.close();chooseBtn.focus();});
             options.append(btn);
           }
@@ -957,15 +992,18 @@ if (homePhoneSection && "IntersectionObserver" in window) {
         inner.append(chooseBtn);tile.append(pic,inner);group.append(tile);
       }card.append(group);grid.append(card);
     }
-    $("plan-summary").hidden=false;updateSelection();
+    $("plan-summary").hidden=false;renderSpecials();updateSelection();
   }
   function updateSelection(){
     if(!state.plan)return;
     const plan=state.plan,n=state.selected.size,unit=plan.unit_price_krw||10000;
-    const total=n*unit;
+    const total=[...state.selected].reduce((sum,i)=>sum+priceFor(state.ids[i]),0);
+    const saving=n*unit-total;
     $("plan-selection-count").textContent=(en?"Selected ":"선택한 밀키트 ")+n+(en?" kits":"개")+" · "+fmt(total);
     $("plan-price").textContent=(en?"Selected total":"선택 금액")+" · "+fmt(total);
-    $("plan-discount-summary").textContent=(en?"Price per kit ":"밀키트 개당 ")+fmt(unit);
+    $("plan-discount-summary").textContent=saving?(en?"New Year discount −":"새해한상 할인 −")+fmt(saving):(en?"Regular kit ":"일반 밀키트 개당 ")+fmt(unit);
+    const specialTotal=$("new-year-special-total");if(specialTotal)specialTotal.textContent=(en?"Selected ":"총 선택 ")+n+(en?" kits · ":"개 · ")+fmt(total);
+    if(specialReview)specialReview.disabled=n===0||$("plan-generate").disabled;
     $("plan-shipping-note").textContent=en?"Free delivery: ₩0":"무료배송 · 배송비 0원";
     $("plan-batch-summary").textContent=n+(en?" kits selected":"개 선택");
     review.disabled=n===0||$("plan-generate").disabled;updateNutrition();
@@ -988,7 +1026,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     for(const batch of plan.delivery_batches) {
       const box=element("section",undefined,"plan-pack");
       box.append(element("strong",words.week+" "+batch.batch+" · "+words.date+" "+batch.delivery_date+" · "+batch.kits+words.meal));
-      const ul=element("ul");for(const kit of batch.packing_list)ul.append(element("li",kit.name+" × "+kit.quantity));
+      const ul=element("ul");for(const kit of batch.packing_list)ul.append(element("li",kit.name+" × "+kit.quantity+" · "+fmt(kit.price_krw*kit.quantity)));
       box.append(ul);target.append(box);
     }
   }
@@ -1131,7 +1169,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     try {
       const response=await fetch("/item/meal-plan/catalog?lang="+(en?"en":"ko"));
       if(!response.ok)throw new Error("Catalog unavailable");
-      state.catalog=(await response.json()).menus;
+      state.catalog=(await response.json()).menus;renderSpecials();
       if(pendingTaste){const pref=pendingTaste;pendingTaste=null;showTasteRecommendations(pref);await generate();return;}
       const url=new URL(location.href);
       if(url.searchParams.get("taste")==="1"&&["#meal-plan","#my-design"].includes(location.hash)){

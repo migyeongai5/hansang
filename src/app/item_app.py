@@ -49,6 +49,12 @@ QUANTITY_DISCOUNT_PERCENT = 0
 SLOTS = ("breakfast","lunch","dinner")
 SLOT_LABELS = {"ko":{"breakfast":"아침","lunch":"점심","dinner":"저녁"},"en":{"breakfast":"Breakfast","lunch":"Lunch","dinner":"Dinner"}}
 DISCOUNTS = {}
+NEW_YEAR_SALE_PERCENT = 10
+NEW_YEAR_SALE_IDS = ("bibimbap-bowl", "chicken-bowl", "salmon-rice")
+
+def product_price(mid):
+    percent=NEW_YEAR_SALE_PERCENT if mid in NEW_YEAR_SALE_IDS else 0
+    return {"original_price_krw":UNIT_PRICE_KRW,"price_krw":UNIT_PRICE_KRW*(100-percent)//100,"sale_percent":percent}
 # Menu concepts, reference imagery only.
 PLAN_CATALOG = (
  ("pumpkin-porridge","porridge","단호박죽·삶은 달걀·사과","Pumpkin porridge, egg and apple"),
@@ -84,7 +90,7 @@ def product(mid,lang):
     index=list(INDEX).index(mid)
     sheet=("hansang-breakfast-grid.png" if index<7 else "hansang-lunch-grid.png" if index<16 else "hansang-dinner-grid.png")
     tile=index if index<7 else index-7 if index<16 else index-16
-    return {"id":mid,"name":ko if lang=="ko" else en,"image":"/web-assets/"+sheet,"image_tile":tile,
+    return {"id":mid,**product_price(mid),"name":ko if lang=="ko" else en,"image":"/web-assets/"+sheet,"image_tile":tile,
             "servings":1,"slots":["breakfast"] if mid in BREAKFAST else ["lunch","dinner"]}
 
 def db_catalog_enabled():
@@ -109,14 +115,14 @@ def load_plan_catalog(lang):
         mid=row["id"]
         base=product(mid,lang) if mid in INDEX else {"id":mid,"image":None,"image_tile":None,"servings":1}
         english=spec.get("name_en")
-        menus.append({**base,"name":english if lang=="en" and isinstance(english,str) and english.strip() else row["name"],"slots":[x for x in SLOTS if x in slots]})
+        menus.append({**base,**product_price(mid),"name":english if lang=="en" and isinstance(english,str) and english.strip() else row["name"],"slots":[x for x in SLOTS if x in slots]})
     # Existing menu images use the old sequence; names and availability come from the DB.
     return sorted(menus,key=lambda m:(list(INDEX).index(m["id"]) if m["id"] in INDEX else len(INDEX),m["id"]))
 
 
 @app.get("/meal-plan/catalog")
 def meal_plan_catalog(lang: Literal["ko","en"]="ko"):
-    return {"menus":load_plan_catalog(lang),"unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"discounts":DISCOUNTS,"available_days":[7],"preview_only":True}
+    return {"menus":load_plan_catalog(lang),"unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"discounts":DISCOUNTS,"new_year_sale_percent":NEW_YEAR_SALE_PERCENT,"new_year_sale_ids":list(NEW_YEAR_SALE_IDS),"available_days":[7],"preview_only":True}
 
 def build_meal_plan(model):
     today=datetime.now(timezone(timedelta(hours=9))).date()
@@ -147,9 +153,12 @@ def build_meal_plan(model):
         if not group:continue
         qty=Counter(x["id"] for x in group)
         batches.append({"batch":len(batches)+1,"delivery_date":group[0]["date"],"day_from":offset+1,"day_to":end,"kits":len(group),"packing_list":[{**catalog[mid],"quantity":n} for mid,n in qty.items()]})
-    subtotal=len(selected)*UNIT_PRICE_KRW; discount=0; saving=0
+    subtotal=len(selected)*UNIT_PRICE_KRW
+    saving=sum(UNIT_PRICE_KRW-m["price_krw"] for m in selected)
+    discount=round(saving*100/subtotal,2)
+    sale_count=sum(m["sale_percent"]>0 for m in selected)
     return {"version":4,"days":model.days,"meals_per_day":count,"meal_slots":slots,"meal_count":len(selected),"style":model.style,"start_date":start.isoformat(),
-            "unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"total_price_krw":subtotal-saving,
+            "unit_price_krw":UNIT_PRICE_KRW,"discount_min_quantity":DISCOUNT_MIN_QUANTITY,"quantity_discount_percent":QUANTITY_DISCOUNT_PERCENT,"daily_price_krw":UNIT_PRICE_KRW,"subtotal_price_krw":subtotal,"discount_percent":discount,"discount_krw":saving,"sale_count":sale_count,"new_year_sale_percent":NEW_YEAR_SALE_PERCENT,"total_price_krw":subtotal-saving,
             "currency":"KRW","shipping_fee_krw":0,"preview_only":True,"menu_ids":ids,"selected_indices":indices,"meals":selected,"delivery_batches":batches}
 
 @app.post("/meal-plan/preview")
@@ -171,7 +180,7 @@ from src.model.AiChatModel import SupportQuestionModel
 @app.post("/meal-plan/support")
 def plan_support(model:SupportQuestionModel):
     if model.lang=="ko":
-        answer="밀키트 1개 10,000원이며 수량에 관계없이 무료배송입니다. 30일 플랜은 준비 중입니다. 나만의 밀키트에서 메뉴를 교체할 수 있습니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
+        answer="일반 밀키트 1개 10,000원, 새해한상 특가 3종은 10% 할인된 9,000원이며 무료배송입니다. 30일 플랜은 준비 중입니다. 나만의 밀키트에서 메뉴를 교체할 수 있습니다. 영양·알레르기·원재료 확인은 별도 필요합니다. 현재 실습용입니다."
     else:
-        answer="KRW 10,000 per meal kit, with free delivery regardless of quantity. Monthly plans are not available yet. Customize menus in your meal kit. Nutrition, allergens and actual delivery require confirmation. Demo only."
+        answer="Regular meal kits are KRW 10,000; three New Year specials are KRW 9,000 (10% off). Delivery is free. Monthly plans are not available yet. Customize menus in your meal kit. Nutrition, allergens and actual delivery require confirmation. Demo only."
     return {"answer":answer,"offer_wholesale":False,"saved":False}

@@ -66,11 +66,11 @@ if(logout)logout.addEventListener("click",async()=>{
   if(!plan){target.append(el("p",expired?(en?"Choose a new delivery date.":"배송 희망일을 다시 선택해 주세요."):(en?"Your cart is empty.":"장바구니에 담긴 밀키트가 없습니다.")),link());checkout.append(el("p",en?"Add a meal plan to continue.":"밀키트를 장바구니에 담아 주세요."));return;}
   target.append(el("h3",en?"Selected Hansang meal kits":"선택한 한상 밀키트"),el("p",(en?"Meals: ":"총 식사 구성: ")+plan.meal_count+(en?"":"끼")),el("p",(en?"Requested delivery: ":"배송 희망일: ")+plan.start_date));
   const details=el("details");details.append(el("summary",en?"View selected dishes":"선택한 메뉴 보기"));
-  const list=el("ul");for(const m of plan.meals)list.append(el("li",m.date+" · "+m.slot_label+" · "+m.name));details.append(list);target.append(details);
+  const list=el("ul");for(const m of plan.meals)list.append(el("li",m.date+" · "+m.slot_label+" · "+m.name+" · "+money(m.price_krw??10000)));details.append(list);target.append(details);
   const actions=el("div",undefined,"member-cart-actions");actions.append(link());
   const remove=button(en?"Remove":"삭제","button",async()=>{remove.disabled=true;try{await post("/account/cart/remove",{});show(null);}catch(e){target.append(el("p",e.message));remove.disabled=false;}});
   actions.append(remove);target.append(actions);
-  const rows=[[en?"Product total":"상품 금액",money(plan.subtotal_price_krw)],[en?"Delivery":"배송비",en?"Free":"무료배송"],[en?"Total":"결제 예정 금액",money(plan.total_price_krw)]];
+  const rows=[[en?"Product total":"상품 금액",money(plan.subtotal_price_krw)],[en?"New Year discount":"새해한상 할인","−"+money(plan.discount_krw||0)],[en?"Delivery":"배송비",en?"Free":"무료배송"],[en?"Total":"결제 예정 금액",money(plan.total_price_krw)]];
   const summary=el("dl",undefined,"member-payment-summary");for(const [k,v] of rows)summary.append(el("dt",k),el("dd",v));checkout.append(summary);
   const status=el("p",en?"Test only. No payment or order is processed.":"실제 결제 및 주문은 진행되지 않습니다.");status.setAttribute("role","status");
   const pay=button(en?"Preview payment":"결제 미리보기","order-button",async()=>{pay.disabled=true;try{const r=await post("/account/checkout-preview",{lang});if(!r.preview_only||r.charged!==false||r.order_created!==false)throw new Error("Unexpected response");status.textContent=(en?"Payment preview confirmed: ":"결제 미리보기 완료: ")+money(r.total_price_krw)+(en?". No charge made.":" · 실제 청구 없음");}catch(e){status.textContent=e.message;}finally{pay.disabled=false;}});

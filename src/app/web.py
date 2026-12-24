@@ -687,7 +687,7 @@ async def save_order(request: Request):
         if not saved:
             return account_error(409,"장바구니가 비어 있습니다.","Your cart is empty.")
         plan=cart_plan(saved,"ko")
-        meals=[{k:m[k] for k in ("id","name","date","slot")} for m in plan["meals"]]
+        meals=[{k:m[k] for k in ("id","name","date","slot","original_price_krw","price_krw","sale_percent")} for m in plan["meals"]]
         record={"id":oid,"customer_id":member["id"],"quantity":len(meals),"total_price_krw":plan["total_price_krw"],"start_date":plan["start_date"],"meals":meals,"status":"TEST_REQUESTED"}
         rows=db.table("hansang_orders").insert(record).execute().data
         if len(rows)!=1: raise RuntimeError()
@@ -695,7 +695,9 @@ async def save_order(request: Request):
         return cart_response({"ok":True,"order":{k:rows[0][k] for k in ("id","total_price_krw","status")},"charged":False})
     except (ValidationError,HTTPException):
         return account_error(422,"식단이 변경되었습니다. 장바구니를 다시 구성해 주세요.","Meal availability changed. Rebuild your cart.")
-    except Exception:
+    except Exception as exc:
+        if getattr(exc,"code",None)=="23514":
+            return account_error(503,"특가 주문 금액 저장 규칙을 확인 중입니다. 실제 결제는 진행되지 않았습니다.","Sale order price validation is being updated. No payment was made.")
         return account_error(503,"주문 저장을 확인하지 못했습니다. 같은 요청으로 다시 시도하세요.","Could not confirm order storage; retry the same request.")
 
 

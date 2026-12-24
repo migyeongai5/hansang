@@ -242,12 +242,12 @@ def home_chat(payload: HomeQuestionModel, request: Request):
     try:
         _reserve_home_call(request.client.host if request.client else "unknown")
         catalog = load_plan_catalog(payload.lang)
-        catalog = [{"id": m["id"], "name": m["name"][:120], "slots": m["slots"]} for m in catalog[:100]]
+        catalog = [{"id": m["id"], "name": m["name"][:120], "slots": m["slots"], "price_krw": m.get("price_krw",10000), "sale_percent":m.get("sale_percent",0)} for m in catalog[:100]]
         allowed = {m["id"] for m in catalog}
         instructions = (
             "You are Hansangbot, a Korean single-serving meal-kit shop assistant. "
             "Answer in " + ("Korean" if payload.lang == "ko" else "English") + ". "
-            "Use only these confirmed business facts: each meal kit costs KRW 10000, no discounts, free shipping, "
+            "Use only these confirmed business facts: regular meal kits cost KRW 10000; only the catalog items with sale_percent 10 are KRW 9000 during the New Year promotion; free shipping, "
             "weekly meal planning and test orders are supported, real payment and delivery are not operational. "
             "Do not claim verified nutrition, allergens, ingredients, health outcomes, or delivery dates. "
             "For allergy or medical questions advise checking actual labels and a qualified professional; "

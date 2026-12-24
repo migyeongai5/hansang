@@ -85,9 +85,10 @@ create table if not exists public.hansang_orders (
     id uuid primary key,
     customer_id uuid not null references public.hansang_profiles(id),
     quantity integer not null check (quantity between 1 and 21),
-    total_price_krw integer not null check (total_price_krw = quantity * 10000),
+    total_price_krw integer not null,
     start_date date not null,
     meals jsonb not null check (jsonb_typeof(meals) = 'array' and jsonb_array_length(meals) = quantity),
+    constraint hansang_orders_total_price_krw_check check (total_price_krw = quantity * 10000 - 1000 * jsonb_array_length(jsonb_path_query_array(meals, '$[*] ? (@.sale_percent == 10 && (@.id == "bibimbap-bowl" || @.id == "chicken-bowl" || @.id == "salmon-rice"))'))),
     status text not null default 'TEST_REQUESTED' check (status = 'TEST_REQUESTED'),
     created_at timestamptz not null default now()
 );
@@ -102,3 +103,13 @@ grant select, insert, update on table public.hansang_profiles to service_role;
 commit;
 notify pgrst, 'reload schema';
 -- END HANSANG CLOUD CHECKOUT
+
+
+-- New Year promotion: run this block only on the existing order table.
+-- Keeps the existing full-price rows; backend validates selected menu discounts.
+begin;
+alter table public.hansang_orders drop constraint if exists hansang_orders_total_price_krw_check;
+alter table public.hansang_orders add constraint hansang_orders_total_price_krw_check
+    check (total_price_krw = quantity * 10000 - 1000 * jsonb_array_length(jsonb_path_query_array(meals, '$[*] ? (@.sale_percent == 10 && (@.id == "bibimbap-bowl" || @.id == "chicken-bowl" || @.id == "salmon-rice"))')));
+commit;
+notify pgrst, 'reload schema';

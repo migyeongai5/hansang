@@ -1433,3 +1433,35 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 #home .home-weekly-tile .home-weekly-shop-label{grid-column:2;font-size:clamp(.63rem,.75vw,.76rem);line-height:1.2;justify-self:start}
 #home .home-weekly-menu-name{font-size:clamp(.67rem,.8vw,.82rem);font-weight:700;line-height:1.25;text-align:center;min-height:1.3em;align-self:start}
 @media(max-width:760px){#home .home-weekly-strip-grid{grid-template-columns:repeat(7,minmax(132px,1fr))}#home .home-weekly-tile{padding:5px;gap:4px 3px}#home .home-weekly-menu-name{font-size:.74rem}}
+
+/* New Year promotion: top-of-home banner and first shopping section. */
+main.wrap>.new-year-promo-banner[data-store-view]{width:min(calc(100% - 48px),1248px);margin:14px auto 0;overflow:hidden;border:1px solid #d8cfac;border-radius:18px;background:#f6edd6;box-sizing:border-box}
+.new-year-banner-link{display:block;position:relative;line-height:0;text-decoration:none;overflow:hidden}
+.new-year-banner-link img{display:block;width:100%;height:auto;aspect-ratio:3/1;object-fit:cover}
+.new-year-banner-link:focus-visible{outline:3px solid #b18728;outline-offset:-4px}
+.new-year-mobile-cta{display:none}
+#new-year-specials:not([hidden]){display:grid;gap:10px;width:min(calc(100% - 48px),1248px);margin:14px auto 10px;padding:14px 18px;border:1px solid #d7ccaa;border-radius:18px;background:#fdf9ec;box-sizing:border-box}
+.new-year-special-head h2{font-size:clamp(1.25rem,2vw,1.8rem);margin:4px 0;color:#235d3b}
+.new-year-eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.12em;color:#967019}
+.new-year-discount{display:inline-block;vertical-align:middle;padding:4px 8px;background:#b83b32;color:white;border-radius:8px;font-size:.65em;line-height:1.3;white-space:nowrap}
+.new-year-special-head p{margin:0;font-size:.83rem;color:#45654b}
+.new-year-special-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.new-year-special-card{display:grid;grid-template-columns:minmax(90px,.95fr) minmax(0,1fr);align-items:center;gap:10px;border:1px solid #d9e2cf;background:#fff;border-radius:13px;padding:8px;min-width:0}
+.new-year-special-card .plan-meal-visual{display:block;width:100%;height:auto;min-height:0;aspect-ratio:3/2;border-radius:8px;overflow:hidden}
+.new-year-special-card .plan-meal-visual img{width:100%;height:100%;object-fit:cover}
+.new-year-special-copy{display:grid;gap:5px;min-width:0}
+.new-year-special-copy h3{font-size:clamp(.79rem,1.2vw,1rem);line-height:1.3;margin:0;color:#234f36;word-break:keep-all;overflow-wrap:anywhere}
+.new-year-price{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;line-height:1.15;color:#235d3b}
+.new-year-price del{color:#777;font-size:.72rem}
+.new-year-price strong{color:#b83b32;font-size:.95rem;font-weight:850}
+.new-year-price b{font-size:.75rem;color:#b83b32}
+.new-year-add{width:100%;border:0;min-height:34px;border-radius:8px;color:white;background:#b83b32;font-weight:800;cursor:pointer}
+.new-year-add:hover,.new-year-add:focus-visible{background:#932d24}
+.new-year-add:disabled{opacity:.5;cursor:default}
+.new-year-special-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#245838}
+.new-year-special-footer p{margin:0;font-size:.8rem;flex:1 1 200px}
+.new-year-special-footer strong{font-size:.9rem}
+.new-year-special-footer .button{min-height:35px;padding:7px 12px;font-size:.8rem}
+#meal-plan .new-year-price{font-size:.8rem}
+@media(min-width:761px){main.wrap>.new-year-promo-banner[data-store-view]{max-width:1248px}.new-year-banner-link img{height:clamp(180px,24vw,300px);object-fit:contain;background:#f7edda}}
+@media(max-width:760px){main.wrap>.new-year-promo-banner[data-store-view],#new-year-specials:not([hidden]){width:calc(100% - 28px);margin:10px auto}#new-year-specials:not([hidden]){padding:11px}.new-year-special-grid{grid-template-columns:repeat(3,minmax(170px,1fr));overflow-x:auto;padding-bottom:5px;scroll-snap-type:x proximity}.new-year-special-card{grid-template-columns:1fr;scroll-snap-align:start}.new-year-special-card .plan-meal-visual{height:auto;aspect-ratio:3/2}.new-year-mobile-cta{display:block;text-align:center;padding:9px;line-height:1.2;color:white;background:#245838;font-size:.83rem;font-weight:800}}
