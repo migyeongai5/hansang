@@ -46,7 +46,10 @@ FastAPI (인증 · 상품 · 식단 · 주문)
 | POST /account/checkout-preview | 주문 전 금액 검증 |
 | GET/POST /account/orders | 주문 조회·테스트 주문 |
 | GET /account/admin/orders | 관리자 주문 조회 |
-| /item/create, /modify, /delete 및 게시판 CRUD | 관리자 상품·게시글 관리 |
+| POST /item/create · /board/create | C: 상품·게시글 등록 |
+| GET /item/getall · /board/getall | R: 상품·게시글 조회 |
+| PUT /item/modify/{item_id} · /board/modify/{board_id} | U: 상품·게시글 수정 |
+| DELETE /item/delete/{item_id} · /board/delete/{board_id} | D: 상품·게시글 삭제 |
 
 ## 5. 가격·보안 및 검증
 
