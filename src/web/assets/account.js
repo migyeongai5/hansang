@@ -166,7 +166,7 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
 })();
 
 
-// Administrator-only dashboard; the server still authorizes every write.
+// Assignment demo uses isolated browser data. Live data remains administrator-only.
 (()=>{
  const root=document.querySelector("#admin-dashboard"), panels=document.querySelector("#admin-panels");
  if(!root||!panels)return;
@@ -174,7 +174,41 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const btn=(label,cls,fn)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",fn);return b;};
  const money=n=>new Intl.NumberFormat(en?"en-US":"ko-KR",{style:"currency",currency:"KRW"}).format(Number(n));
+ const demo=root.dataset.mode==="demo";
+ const demoKey="hansang-admin-assignment-v1";
+ const fixtures=()=>({
+   item:[
+    {id:"demo-item-1",name:tr("나물 비빔밥 밀키트","Vegetable bibimbap meal kit"),price:10000,rate:1,spec:{hansang_meal:true,active:true,slots:["lunch","dinner"],name_en:"Vegetable bibimbap meal kit"}},
+    {id:"demo-item-2",name:tr("연어구이 현미밥 밀키트","Grilled salmon rice meal kit"),price:10000,rate:1,spec:{hansang_meal:true,active:true,slots:["lunch","dinner"],name_en:"Grilled salmon rice meal kit"}},
+    {id:"demo-item-3",name:tr("단호박죽 밀키트","Pumpkin porridge meal kit"),price:10000,rate:1,spec:{hansang_meal:true,active:true,slots:["breakfast"],name_en:"Pumpkin porridge meal kit"}}
+   ],
+   board:[
+    {id:"demo-board-1",title:tr("[예시] 한상 이용 안내","[Example] Welcome to Hansang"),content:tr("상품과 게시글 CRUD를 시연해 보세요.","Try creating, editing and deleting sample records."),category:"NOTICE"},
+    {id:"demo-board-2",title:tr("[예시] 밀키트 조리법","[Example] Meal kit instructions"),content:tr("조리법을 확인합니다.","Check the preparation instructions."),category:"RECIPE"}
+   ]
+ });
+ let demoData;
+ if(demo){
+  try{const saved=JSON.parse(sessionStorage.getItem(demoKey)||"null");demoData=saved&&Array.isArray(saved.item)&&Array.isArray(saved.board)?saved:fixtures();}catch{demoData=fixtures();}
+  document.querySelector("#admin-demo-reset")?.addEventListener("click",()=>{if(confirm(tr("이 탭의 예시 데이터만 초기화할까요?","Reset only the demo data in this tab?"))){try{sessionStorage.removeItem(demoKey);}catch{}location.reload();}});
+ }
+ const demoRequest=(path,method,data)=>{
+  if(path==="/account/admin/orders"&&method==="GET")return {enabled:true,orders:[{id:"demo-order-1",quantity:2,total_price_krw:20000,start_date:"2026-12-25",status:"TEST_REQUESTED",meals:[{date:"2026-12-25",name:tr("나물 비빔밥","Vegetable bibimbap")},{date:"2026-12-25",name:tr("연어구이 현미밥","Grilled salmon rice")}]}]};
+  const match=path.match(/^\/(item|board)\/(getall|create|modify|delete)(?:\/([^/]+))?$/);
+  if(!match)throw Error(tr("예시 데이터 기능만 사용할 수 있습니다.","Only demo records are available."));
+  const [,kind,action,encodedId]=match, rows=demoData[kind], id=encodedId?decodeURIComponent(encodedId):null;
+  if(action==="getall"&&method==="GET")return rows;
+  if(action==="create"&&method==="POST")rows.push({...data,id:"demo-"+kind+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)});
+  else if((action==="modify"&&method==="PUT")||(action==="delete"&&method==="DELETE")){
+   const idx=rows.findIndex(r=>r.id===id);
+   if(idx<0)throw Error(tr("예시 데이터가 없습니다.","Demo record not found."));
+   if(action==="modify")rows[idx]={...rows[idx],...data,id}; else rows.splice(idx,1);
+  }else throw Error(tr("지원하지 않는 예시 기능입니다.","Unsupported demo operation."));
+  try{sessionStorage.setItem(demoKey,JSON.stringify(demoData));}catch{}
+  return {ok:true};
+ };
  const request=async(path,method="GET",data)=>{
+  if(demo)return demoRequest(path,method,data);
   const r=await fetch(path,{method,credentials:"same-origin",headers:{"Accept":"application/json",...(data?{"Content-Type":"application/json"}:{})},...(data?{body:JSON.stringify(data)}:{})});
   if(!r.ok){throw new Error(r.status===401?tr("다시 로그인해 주세요.","Please sign in again."):r.status===403?tr("관리자 권한이 필요합니다.","Administrator access required."):r.status===404?tr("데이터가 없습니다.","Record not found."):tr("데이터베이스 또는 입력값을 확인하세요. (","Check database or input. (")+r.status+")");}
   return r.json();
@@ -183,9 +217,9 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
   const item=kind==="item", singular=item?tr("상품","Product"):tr("게시글","Post");
   const box=el("section",undefined,"cart-box admin-panel");
   const header=el("div",undefined,"admin-panel-head");
-  header.append(el("h2",item?tr("상품 관리 (Supabase)","Product records (Supabase)"):tr("게시판 관리 (Supabase)","Board records (Supabase)")));
+  header.append(el("h2",item?(demo?tr("상품 관리 (예시)","Product records (Demo)"):tr("상품 관리 (Supabase)","Product records (Supabase)")):(demo?tr("게시판 관리 (예시)","Board records (Demo)"):tr("게시판 관리 (Supabase)","Board records (Supabase)"))));
   const status=el("p",tr("목록을 불러오는 중…","Loading records…"),"admin-status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
-  const note=el("p",item?tr("고객용 식단 공개를 선택하면 1개 10,000원 상품을 식단에 표시합니다.","Publish a KRW 10,000 product in the customer meal-plan catalog."):tr("공지사항·리뷰·레시피의 제목, 내용 및 분류를 Supabase에 저장합니다.","Manage titles, content and categories in Supabase."),"demo-note");
+  const note=el("p",demo?tr("등록·조회·수정·삭제를 체험하세요. 실제 DB에는 저장되지 않습니다.","Try create, read, update and delete. No live database changes."):item?tr("고객용 식단 공개를 선택하면 1개 10,000원 상품을 식단에 표시합니다.","Publish a KRW 10,000 product in the customer meal-plan catalog."):tr("공지사항·리뷰·레시피의 제목, 내용 및 분류를 Supabase에 저장합니다.","Manage titles, content and categories in Supabase."),"demo-note");
   const form=el("form",undefined,"admin-editor");form.hidden=true;
   const editing=el("h3");form.append(editing);
   const fields={};
@@ -238,13 +272,13 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
      else {const labels={NOTICE:tr("공지사항","Notice"),REVIEW:tr("리뷰","Review"),RECIPE:tr("레시피","Recipe")};info.append(el("small",labels[row.category]??tr("분류 없음","Uncategorized")));const d=el("details");d.append(el("summary",tr("내용 보기","View content")),el("p",String(row.content??"")));info.append(d);}
      const actions=el("div",undefined,"admin-row-actions");
      actions.append(btn(tr("수정","Edit"),"add",()=>openEditor(row)),btn(tr("삭제","Delete"),"admin-danger",async()=>{
-      if(busy||!confirm(tr("이 "+singular+"을(를) DB에서 삭제할까요? 복구할 수 없을 수 있습니다.","Permanently delete this record?")))return;
+      if(busy||!confirm(demo?tr("이 예시 데이터를 삭제할까요?","Delete this sample record?"):tr("이 "+singular+"을(를) DB에서 삭제할까요? 복구할 수 없을 수 있습니다.","Permanently delete this record?")))return;
       busy=true;
       try{await request("/"+kind+"/delete/"+encodeURIComponent(String(row.id)),"DELETE");form.hidden=true;editingId=null;await load();status.textContent=tr("삭제 완료","Deleted");}catch(e){status.textContent=e.message;}finally{busy=false;}
      }));
      r.append(info,actions);list.append(r);
     }
-    status.textContent=tr("Supabase 연결 확인 · 총 "+rows.length+"건","Supabase connected · "+rows.length+" records");
+    status.textContent=demo?tr("예시 데이터 · 총 "+rows.length+"건","Demo data · "+rows.length+" records"):tr("Supabase 연결 확인 · 총 "+rows.length+"건","Supabase connected · "+rows.length+" records");
    }catch(e){status.textContent=e.message;document.querySelector("#admin-"+kind+"-count").textContent="—";}
    finally{refresh.disabled=false;}
   }

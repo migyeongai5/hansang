@@ -156,3 +156,8 @@ Supabase REST 점검 결과(2026-12-23): item·board·aichat HTTP 200. order·me
 - HANSANG_CLOUD_ENABLED=true에서 이메일 기반 Supabase Auth 로그인, hansang_profiles의 장바구니/취향, hansang_orders의 미결제 테스트 주문 저장 및 소유자/관리자 조회. 주문 수량과 10,000원 단가는 서버에서 재계산. 실제 결제와 배송 없음.
 - 기존 회원은 SQLite에 보존. Auth 회원과 역할을 자동 이전하지 않음. Render에서 새 Supabase URL/secret key/publishable key 설정, sql/schema.sql 마지막 HANSANG CLOUD CHECKOUT 블록만 SQL Editor에서 실행, Auth 관리자 이메일 및 프로필 확인 후 클라우드 플래그 활성화.
 - sql/schema.sql의 과거 수출용/할인 주문 블록은 실행하지 않음.
+
+## 2026-12-24 과제 제출용 관리자 체험 모드
+- `/admin`에 로그인하지 않은 이용자 또는 일반 회원은 예시 관리자 화면을 이용할 수 있다. 로그인한 관리자는 실제 Supabase 관리자 화면을 이용하며 `?demo=1`로 예시 모드도 열 수 있다.
+- 예시 모드의 상품·게시판 CRUD는 이 브라우저 탭의 sessionStorage에만 저장한다. 예시 회원 수와 테스트 주문은 합성 데이터이며 실제 Supabase API를 호출하지 않는다. 실제 회원, 주문, CRUD 권한 및 RLS는 기존대로 보호한다.
+- 메인 상단 오른쪽 관리자 페이지 탭을 추가했다. 과제 평가자는 인증 없이 시연하며 실제 결제·배송은 연결하지 않는다.

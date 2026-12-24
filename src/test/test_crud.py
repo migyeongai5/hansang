@@ -273,19 +273,20 @@ class ApiPermissionTests(TestCase):
             llm.assert_not_called()
 
 class AdminDashboardTests(TestCase):
-    def test_admin_dashboard_requires_real_session_and_role(self):
+    def test_public_demo_dashboard_and_real_admin_role(self):
         import secrets
         import time
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from src.app import web
-        with TemporaryDirectory(prefix="hansang-admin-") as folder, patch.object(web, "MEMBER_DB", Path(folder) / "test.sqlite3"):
+        with TemporaryDirectory(prefix="hansang-admin-") as folder, patch.object(web, "MEMBER_DB", Path(folder) / "test.sqlite3"), patch.object(web, "cloud_enabled", return_value=False):
             web.init_member_db()
             client = TestClient(app, follow_redirects=False)
             guest = client.get("/admin?lang=ko")
-            self.assertEqual(guest.status_code, 303)
-            self.assertIn("/login", guest.headers["location"])
-            for role, expected in (("member", 403), ("admin", 200)):
+            self.assertEqual(guest.status_code, 200)
+            self.assertIn('data-mode="demo"', guest.text)
+            self.assertIn("/admin?lang=ko", client.get("/?lang=ko").text)
+            for role, expected in (("member", 200), ("admin", 200)):
                 token = secrets.token_urlsafe(32)
                 with web.member_db() as db:
                     mid = db.execute(
@@ -296,8 +297,10 @@ class AdminDashboardTests(TestCase):
                 client.cookies.set(web.SESSION_COOKIE,token)
                 response = client.get("/admin?lang=ko")
                 self.assertEqual(response.status_code,expected)
-                self.assertEqual('id="admin-dashboard"' in response.text, role=="admin")
-                self.assertEqual('id="admin-panels"' in response.text, role=="admin")
+                self.assertIn('id="admin-dashboard"', response.text)
+                self.assertIn('id="admin-panels"', response.text)
+                self.assertIn('data-mode="live"' if role=="admin" else 'data-mode="demo"', response.text)
+                self.assertIn('data-mode="demo"', client.get("/admin?demo=1").text)
                 self.assertIn("no-store",response.headers["cache-control"])
                 en = client.get("/admin?lang=en")
                 self.assertEqual(en.status_code,expected)

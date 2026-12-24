@@ -657,16 +657,22 @@ def account_page(request: Request, lang: str = "ko"):
     section = {"/login": "login", "/signup": "signup", "/my-page": "my_page", "/admin": "admin_page"}[path]
     heading = escape(copy[section])
     member = current_member(request)
-    if path in ("/my-page", "/admin") and not member:
+    if path == "/my-page" and not member:
         next_path="taste" if path=="/my-page" and request.query_params.get("taste")=="1" else path
         return RedirectResponse(f"/login?lang={locale}&next={next_path}",status_code=303,headers={"Cache-Control":"no-store"})
     logout = f'<button class="order-button" id="member-logout" type="button">{"Sign out" if en else "로그아웃"}</button>'
     status_code=200
     if section == "admin_page":
-        if member["role"] != "admin":
-            notice = "Administrator access only." if en else "관리자만 접근할 수 있습니다."
-            content = f'<a href="/my-page?lang={locale}">{escape(copy["my_page"])}</a>{logout}'
-            status_code=403
+        demo = request.query_params.get("demo") == "1" or not member or member["role"] != "admin"
+        if demo:
+            notice = "Assignment demo: sample data only. No sign-in required. Changes never reach Supabase." if en else "과제 제출용 관리자 체험 화면입니다. 로그인 없이 이용하며, 변경 내용은 실제 Supabase에 반영되지 않습니다."
+            demo_label = "Demo members" if en else "예시 회원 수"
+            products = "Sample products" if en else "예시 상품"
+            posts = "Sample posts" if en else "예시 게시글"
+            orders = "Sample orders" if en else "예시 주문"
+            demo_link = "Sign in as real administrator" if en else "실제 관리자 로그인"
+            reset = "Reset demo data" if en else "예시 데이터 초기화"
+            content = f'<div id="admin-dashboard" data-mode="demo"><div class="admin-metrics"><section class="cart-box"><small>{demo_label}</small><strong>5</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong>1</strong></section></div><p class="demo-note">{"Use only fictional data. Saved in this browser tab." if en else "실제 개인정보는 입력하지 마세요. 예시 정보만 이 브라우저 탭에 저장합니다."}</p><p><button class="add" type="button" id="admin-demo-reset">{reset}</button> <a class="order-button" href="/login?lang={locale}&amp;next=/admin">{demo_link}</a></p><div class="admin-panels" id="admin-panels"></div></div>'
         else:
             notice = "Manage Hansang test data. No real payment or delivery." if en else "한상 관리자 전용 화면입니다. 실제 결제·배송은 연결하지 않았습니다."
             if cloud_enabled():
@@ -681,7 +687,7 @@ def account_page(request: Request, lang: str = "ko"):
             posts = "Board records" if en else "게시글"
             pending = ("Test requests" if en else "테스트 주문") if cloud_enabled() else ("Not connected" if en else "연동 준비 중")
             orders = "Orders" if en else "주문 관리"
-            content = f'<div id="admin-dashboard"><div class="admin-metrics"><section class="cart-box"><small>{label}</small><strong>{count}</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong class="admin-pending">{pending}</strong></section></div><div class="admin-panels" id="admin-panels"></div></div>' + logout
+            content = f'<div id="admin-dashboard" data-mode="live"><div class="admin-metrics"><section class="cart-box"><small>{label}</small><strong>{count}</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong class="admin-pending">{pending}</strong></section></div><div class="admin-panels" id="admin-panels"></div></div>' + logout
     elif section == "my_page":
         notice = "Your member profile" if en else "가입하신 회원 정보를 확인할 수 있어요."
         labels = ("Username","Name","Address","Phone") if en else ("아이디","이름","주소","전화번호")
