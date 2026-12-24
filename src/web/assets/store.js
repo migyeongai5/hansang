@@ -569,6 +569,7 @@ window.addEventListener("hashchange", updateLanguageLinks);
     updateTopicInput();
   }
   renderTopics();
+   document.querySelectorAll("[data-home-support-topic]").forEach(button=>button.addEventListener("click",()=>{if(!helper.open)openHelper.click();quick.querySelector('[data-support-topic="'+button.dataset.homeSupportTopic+'"]')?.click();}));
   languageControl.addEventListener("change",renderTopics);
   quick.addEventListener("click",event=>{
     const button=event.target.closest("[data-support-topic]");

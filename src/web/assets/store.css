@@ -1182,3 +1182,8 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 @media(max-width:900px){#home.hero-editorial .hero-copy{min-height:290px;padding:22px}#home .helper-launcher.robot-beside-title img{width:clamp(190px,45vw,275px)}}
 
 #home .hero-copy{gap:14px}#home .hero-robot-speech{display:none!important}#home .helper-launcher.robot-beside-title img{width:clamp(175px,19vw,255px)}.home-consult-search{width:100%;max-width:490px;text-align:center}.home-consult-question{font-size:clamp(1rem,1.5vw,1.25rem);font-weight:750;color:#235d3b;margin:0 0 14px}.home-consult-search .design-search-form{width:100%;box-sizing:border-box}.home-consult-search input{font-size:clamp(.82rem,1.1vw,.96rem)}@media(max-width:760px){#home .hero-copy{padding:24px 16px;min-height:0}.home-consult-search .design-search-form{min-height:51px}.home-consult-search .design-search-form button{width:38px;height:38px}}
+
+/* Circular customer-support shortcuts in both entry points. */
+.support-quick [data-support-topic]{width:68px;height:68px;min-width:68px;min-height:68px;aspect-ratio:1;padding:0!important;border-radius:50%!important;display:inline-grid;place-items:center;line-height:1.05;text-align:center;white-space:normal;box-sizing:border-box;font-size:.88rem}
+.home-support-topics{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 13px}.home-support-topics [data-support-topic]{width:clamp(47px,5vw,61px);height:clamp(47px,5vw,61px);min-width:0;min-height:0;font-size:clamp(.72rem,1vw,.88rem)}
+@media(max-width:540px){.support-quick [data-support-topic]{width:57px;height:57px;min-width:57px;min-height:57px;font-size:.72rem}.home-support-topics{gap:7px}.home-support-topics [data-support-topic]{min-width:0;min-height:0;width:47px;height:47px}}
