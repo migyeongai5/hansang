@@ -1436,9 +1436,15 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 
 /* New Year promotion: top-of-home banner and first shopping section. */
 main.wrap>.new-year-promo-banner[data-store-view]{width:min(calc(100% - 48px),1248px);min-height:0;margin:12px auto 0;box-sizing:border-box}
-.new-year-banner-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;min-height:42px;border-radius:10px;background:#8f2631;color:#fff8e9;font-size:.9rem;font-weight:800;line-height:1.35;text-decoration:none;box-sizing:border-box}
-.new-year-banner-link strong{font-size:.82rem;color:#ffeb9d;white-space:nowrap}
-.new-year-banner-link:hover{background:#76202b}
+.new-year-banner-link{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 20px;min-height:54px;border:1px solid #d4a548;border-radius:12px;background:linear-gradient(105deg,#85232f,#b13439 50%,#8a202a);color:#fff8e9;font-weight:850;line-height:1.25;text-decoration:none;box-sizing:border-box;box-shadow:0 3px 9px #87242b25}
+.new-year-promo-title{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:clamp(1.05rem,1.7vw,1.35rem);letter-spacing:-.035em}
+.new-year-promo-spark{color:#ffdf78;font-size:1.4em}
+.new-year-promo-badge{display:inline-flex;align-items:center;gap:.25em;background:#ffe080;color:#6a1d21;padding:4px 10px;border:1px solid #fff1be;border-radius:8px;font-size:clamp(1.2rem,2.1vw,1.65rem);font-weight:950;box-shadow:0 2px 5px #50191c40}
+.new-year-promo-badge>span{font-size:.68em}
+.new-year-promo-caption{font-size:.92rem;color:#fff1cc;text-align:center;flex:1}
+.new-year-banner-link .new-year-promo-cta{font-size:.9rem;color:#72212a;background:#fff6d8;border:1px solid #ffe083;padding:7px 13px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 5px #50191c30}
+.new-year-banner-link:hover{background:linear-gradient(105deg,#78212a,#a62e34 50%,#79202a)}
+.new-year-banner-link:hover .new-year-promo-cta{background:#ffe080}
 .new-year-banner-link:focus-visible{outline:3px solid #b18728;outline-offset:2px}
 #new-year-specials:not([hidden]){display:grid;gap:10px;width:min(calc(100% - 48px),1248px);margin:14px auto 10px;padding:14px 18px;border:1px solid #d7ccaa;border-radius:18px;background:#fdf9ec;box-sizing:border-box}
 .new-year-special-head h2{font-size:clamp(1.25rem,2vw,1.8rem);margin:4px 0;color:#235d3b}
@@ -1463,4 +1469,5 @@ main.wrap>.new-year-promo-banner[data-store-view]{width:min(calc(100% - 48px),12
 .new-year-special-footer strong{font-size:.9rem}
 .new-year-special-footer .button{min-height:35px;padding:7px 12px;font-size:.8rem}
 #meal-plan .new-year-price{font-size:.8rem}
-@media(max-width:760px){main.wrap>.new-year-promo-banner[data-store-view],#new-year-specials:not([hidden]){width:calc(100% - 28px);margin:10px auto}#new-year-specials:not([hidden]){padding:11px}.new-year-special-grid{grid-template-columns:repeat(3,minmax(170px,1fr));overflow-x:auto;padding-bottom:5px;scroll-snap-type:x proximity}.new-year-special-card{grid-template-columns:1fr;scroll-snap-align:start}.new-year-special-card .plan-meal-visual{height:auto;aspect-ratio:3/2}.new-year-banner-link{padding:9px 12px;font-size:.82rem}.new-year-banner-link strong{font-size:.76rem}}
+@media(max-width:760px){main.wrap>.new-year-promo-banner[data-store-view],#new-year-specials:not([hidden]){width:calc(100% - 28px);margin:10px auto}#new-year-specials:not([hidden]){padding:11px}.new-year-special-grid{grid-template-columns:repeat(3,minmax(170px,1fr));overflow-x:auto;padding-bottom:5px;scroll-snap-type:x proximity}.new-year-special-card{grid-template-columns:1fr;scroll-snap-align:start}.new-year-special-card .plan-meal-visual{height:auto;aspect-ratio:3/2}.new-year-banner-link{padding:7px 9px;gap:7px;min-height:48px}.new-year-promo-title{gap:5px;font-size:clamp(.8rem,3.5vw,1.1rem)}.new-year-promo-spark{font-size:1.1em}.new-year-promo-badge{font-size:clamp(1rem,4.3vw,1.3rem);padding:4px 6px}.new-year-promo-caption{display:none}.new-year-banner-link .new-year-promo-cta{font-size:clamp(.65rem,2.8vw,.82rem);padding:6px 8px}}
+@media(max-width:360px){.new-year-promo-spark{display:none}.new-year-banner-link{gap:4px}.new-year-promo-title{gap:4px}.new-year-banner-link .new-year-promo-cta{padding-inline:6px}}
