@@ -802,7 +802,7 @@ def account_page(request: Request, lang: str = "ko"):
     current = ' aria-current="page"'
     response=fresh_store_response(Template((WEB_ROOT / "account.html").read_text(encoding="utf-8")).substitute(
         {key: escape(value) for key, value in copy.items()},
-        heading=heading, notice=escape(notice), path=path, content=content, account_nav_label=heading if path=="/admin" else escape(copy["my_page"]), account_nav_href=("/admin" if path=="/admin" else "/my-page"),
+        heading=heading, notice=escape(notice), admin_intro_attrs=' class="visually-hidden"' if section == "admin_page" and demo else "", path=path, content=content, account_nav_label=heading if path=="/admin" else escape(copy["my_page"]), account_nav_href=("/admin" if path=="/admin" else "/my-page"),
         ko_current=current if locale == "ko" else "",
         en_current=current if locale == "en" else "",
     ))
