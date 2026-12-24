@@ -221,7 +221,7 @@ class MealPlanPreviewTests(TestCase):
     def test_locales_and_support(self):
         client=TestClient(app)
         for lang in ("ko","en"):
-            self.assertEqual(len(client.get("/item/meal-plan/catalog",params={"lang":lang}).json()["menus"]),21)
+            self.assertEqual(len(client.get("/item/meal-plan/catalog",params={"lang":lang}).json()["menus"]),24)
             for url in ("/","/admin","/my-page","/docs"):self.assertEqual(client.get(url,params={"lang":lang}).status_code,200)
             home=client.get("/",params={"lang":lang}).text
             self.assertIn('data-store-nav="seoul-branches"',home)
@@ -336,6 +336,19 @@ class AdminDashboardTests(TestCase):
                     self.assertNotIn('href="/admin?lang=ko"',client.get("/my-page?lang=ko").text)
 
 class CloudMealAndOrderTests(TestCase):
+    def test_tteokguk_collection_has_three_menu_kits_and_set_total(self):
+        from src.app.item_app import TTEOKGUK_IDS
+        client=TestClient(app)
+        response=client.get("/item/meal-plan/catalog").json()
+        menus=[m for m in response["menus"] if m.get("new_year_tteokguk")]
+        self.assertEqual([m["id"] for m in menus],list(TTEOKGUK_IDS))
+        self.assertTrue(all(m["price_krw"]==10000 and m["servings"]==1 and m["image"]=="/web-assets/"+m["id"]+".jpg" and m["image_tile"] is None for m in menus))
+        draft={"days":7,"meals_per_day":1,"meal_slots":["lunch"],"menu_ids":list(TTEOKGUK_IDS)+["bibimbap-bowl"]*4,"selected_indices":[0,1,2]}
+        result=client.post("/item/meal-plan/preview",json=draft)
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json()["total_price_krw"],30000)
+        self.assertEqual(result.json()["meal_count"],3)
+
     def test_database_meal_catalog_filters_drafts_and_fixed_price(self):
         from src.app.item_app import load_plan_catalog
         db=MagicMock()

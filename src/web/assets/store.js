@@ -840,28 +840,45 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     else row.append(element("strong",fmt(menu.price_krw??10000)));
     return row;
   }
+  function addSeasonalMenus(menus, isSet=false){
+    if(!state.plan||$("plan-generate").disabled)return;
+    const reserved=new Set(state.selected);
+    const choices=[];
+    for(const menu of menus){
+      const eligible=i=>!reserved.has(i)&&menu.slots.includes(state.plan.meals[i].slot);
+      let i=state.ids.findIndex((id,i)=>id===menu.id&&eligible(i));
+      if(i<0)i=state.ids.findIndex((id,i)=>eligible(i));
+      if(i<0){specialNotice.textContent=en?"Not enough available meal slots. Deselect meals first.":"비어 있는 식사 시간이 부족해요. 담을 메뉴를 먼저 선택 해제해 주세요.";return;}
+      reserved.add(i);choices.push([i,menu]);
+    }
+    for(const [i,menu] of choices){state.ids[i]=menu.id;state.selected.add(i);}
+    state.revision++;resetReview();draw();
+    if(isSet){specialNotice.textContent=en?"Added three rice cake soup meal kits.":"떡국 밀키트 3종 세트 담기 완료!";return;}
+    const [i,menu]=choices[0],m=state.plan.meals[i];
+    specialNotice.textContent=(en?"Added: ":"담기 완료: ")+menu.name+" · "+m.day+(en?" day ":"일차 ")+m.slot_label;
+  }
+  function seasonalCard(menu){
+    const card=element("article",undefined,"new-year-special-card");
+    const pic=visual(menu),copy=element("div",undefined,"new-year-special-copy");
+    const btn=element("button",menu.sale_percent===10?(en?"Add special":"특가 담기"):(en?"Add kit":"밀키트 담기"),"new-year-add");
+    btn.type="button";btn.disabled=!state.plan;
+    btn.addEventListener("click",()=>addSeasonalMenus([menu]));
+    copy.append(element("h3",menu.name),specialPrice(menu),btn);
+    card.append(pic,copy);return card;
+  }
   function renderSpecials(){
     if(!specialGrid)return;
     specialGrid.replaceChildren();
-    for(const menu of state.catalog.filter(m=>m.sale_percent===10)){
-      const card=element("article",undefined,"new-year-special-card");
-      const pic=visual(menu);
-      const copy=element("div",undefined,"new-year-special-copy");
-      const btn=element("button",en?"Add special":"특가 담기","new-year-add");btn.type="button";btn.disabled=!state.plan;
-      btn.addEventListener("click",()=>{
-        if(!state.plan||$("plan-generate").disabled)return;
-        const eligible=i=>!state.selected.has(i)&&menu.slots.includes(state.plan.meals[i].slot);
-        let i=state.ids.findIndex((id,i)=>id===menu.id&&eligible(i));
-        if(i<0)i=state.ids.findIndex((id,i)=>eligible(i));
-        if(i<0){specialNotice.textContent=en?"No available meal slot. Deselect a meal first.":"비어 있는 식사 시간이 없어요. 담을 메뉴를 먼저 선택 해제해 주세요.";return;}
-        state.ids[i]=menu.id;state.selected.add(i);state.revision++;resetReview();draw();
-        const m=state.plan.meals[i];
-        specialNotice.textContent=(en?"Added: ":"담기 완료: ")+menu.name+" · "+m.day+(en?" day ":"일차 ")+m.slot_label;
-      });
-      copy.append(element("h3",menu.name),specialPrice(menu),btn);
-      card.append(pic,copy);specialGrid.append(card);
-    }
+    for(const menu of state.catalog.filter(m=>m.sale_percent===10&&!m.new_year_tteokguk))specialGrid.append(seasonalCard(menu));
     if(!specialGrid.children.length)specialGrid.append(element("p",en?"Special menus are unavailable right now.":"현재 특가 메뉴를 불러오지 못했어요."));
+    const collection=$("tteokguk-collection"), grid=$("tteokguk-grid"), setButton=$("tteokguk-set-add");
+    const menus=state.catalog.filter(m=>m.new_year_tteokguk);
+    if(!collection||!grid||!setButton)return;
+    collection.hidden=!menus.length;
+    grid.replaceChildren(...menus.map(seasonalCard));
+    setButton.disabled=!state.plan||menus.length!==3;
+    setButton.textContent=(en?"Add all 3 · ":"3종 세트 담기 · ")+fmt(menus.reduce((n,m)=>n+m.price_krw,0));
+    setButton.onclick=()=>addSeasonalMenus(menus,true);
   }
   specialReview?.addEventListener("click",()=>review.click());
 

@@ -57,3 +57,5 @@ py -3.12 -m venv .venv
 - [프론트엔드 기획서](frontend_plan.md)
 - [백엔드 기획서](backend_plan.md)
 - [DB 스키마](sql/schema.sql)
+
+- 새해 떡국 3종(소고기·사골·매생이 굴)은 각 10,000원, 세트 담기는 30,000원이며 기존 할인 상품과 구분합니다.
