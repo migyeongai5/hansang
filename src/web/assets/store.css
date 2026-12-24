@@ -1191,3 +1191,5 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 /* Keep the home mascot and consultation controls near the top. */
 #home.hero-editorial .hero-copy{justify-content:flex-start;padding-top:clamp(30px,4vw,54px)}
 @media(max-width:900px){#home.hero-editorial .hero-copy{padding-top:22px}}
+
+#home .hero-copy > .home-consult-question{margin:0;text-align:center;font-size:clamp(1.05rem,1.6vw,1.3rem)}
