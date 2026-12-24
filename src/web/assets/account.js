@@ -170,6 +170,7 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
 (()=>{
  const root=document.querySelector("#admin-dashboard"), panels=document.querySelector("#admin-panels");
  if(!root||!panels)return;
+ panels.tabIndex=0;
  const tr=(ko,enText)=>en?enText:ko;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const btn=(label,cls,fn)=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",fn);return b;};

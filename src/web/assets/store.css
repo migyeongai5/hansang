@@ -1397,3 +1397,9 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 #admin-dashboard #age-popularity .popularity-overall .popularity-track{height:6px;display:block}
 
 #admin-dashboard .admin-add-product{background:#b83b32;color:#fff;border-color:#b83b32}#admin-dashboard .admin-add-product:hover,#admin-dashboard .admin-add-product:focus-visible{background:#982d26;border-color:#982d26;color:#fff}
+
+/* Three admin management panels stay in the same order on every screen. */
+#admin-dashboard .admin-panels{display:grid;grid-template-columns:repeat(3,minmax(290px,1fr));gap:12px;align-items:start;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#a9c2a6 transparent;padding:3px 2px 9px}
+#admin-dashboard .admin-panel{min-width:0;scroll-snap-align:start;padding:14px;box-sizing:border-box}
+#admin-dashboard .admin-panel-head h2{flex-basis:100%;font-size:1.12rem}
+#admin-dashboard .admin-panels:focus-visible{outline:2px solid #377d50;outline-offset:2px}
