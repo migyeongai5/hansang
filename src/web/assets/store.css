@@ -1250,3 +1250,7 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 #age-popularity .popularity-overall .popularity-picture-row{grid-template-columns:42px minmax(0,1fr) auto}
 #age-popularity .popularity-overall .popularity-food-photo{width:42px;height:42px}
 @media(max-width:480px){#age-popularity .popularity-picture-row{grid-template-columns:31px minmax(0,1fr) auto;gap:4px}#age-popularity .popularity-food-photo{width:31px;height:31px}#age-popularity .popularity-picture-row .popularity-rank-label strong{font-size:.69rem}#age-popularity .popularity-food-photo .popularity-rank-number{width:15px;height:15px}}
+
+#home .home-brand-tagline{margin:0;text-align:center;color:#9b701c;font-weight:850;font-size:clamp(1.35rem,2vw,1.9rem);letter-spacing:-.025em;line-height:1.25}
+#home .home-consult-search{margin-top:19px}
+@media(max-width:760px){#home .home-brand-tagline{font-size:1.3rem}#home .home-consult-search{margin-top:15px}}
