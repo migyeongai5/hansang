@@ -1199,3 +1199,43 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 .home-consult-replies[hidden]{display:none!important}.home-consult-message{margin:0;padding:11px 13px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:14px;font-size:.88rem;line-height:1.5;max-width:95%}.home-consult-message.customer{justify-self:end;background:#e9e7d4}.home-consult-message.agent{justify-self:start;background:#dff1e7;color:#235d3b}.home-consult-message .support-guide-links{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.home-consult-message a{color:#235d3b;text-decoration:underline;font-size:.85rem}
 #home-recommendations-dock{width:100%;max-width:100%}#home-recommendations-dock .design-recommendations{max-width:100%;margin-top:12px;padding:12px}#home-recommendations-dock .design-rec-grid{grid-template-columns:1fr;gap:9px}#home-recommendations-dock .design-rec-card{min-width:0}
 body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{display:none!important}
+
+/* Compact popularity dashboard: six age groups plus overall ranking on one desktop row. */
+#age-popularity.home-discovery{margin:14px auto 9px;padding:10px 0;gap:10px}
+#age-popularity .discovery-heading{margin:0}
+#age-popularity .discovery-heading h2{font-size:clamp(1.2rem,2vw,1.8rem);margin:0 0 2px}
+#age-popularity .discovery-heading p{font-size:.8rem;margin:2px 0;line-height:1.35}
+#age-popularity .discovery-heading .section-kicker{font-size:.66rem}
+#age-popularity .popularity-age-grid{gap:8px;margin-bottom:0}
+#age-popularity .popularity-age-card,#age-popularity .popularity-overall{padding:10px 12px;border-radius:12px;min-width:0}
+#age-popularity .popularity-card-head{margin-bottom:7px;gap:5px}
+#age-popularity .popularity-card-head h3{font-size:1rem}
+#age-popularity .popularity-top-label,#age-popularity .chart-example{font-size:.69rem;padding:3px 7px}
+#age-popularity .popularity-list{gap:6px}
+#age-popularity .popularity-rank-row{grid-template-columns:20px minmax(0,1fr) auto;gap:5px}
+#age-popularity .popularity-rank-number{width:20px;height:20px;font-size:.7rem}
+#age-popularity .popularity-rank-label strong{font-size:.77rem;margin-bottom:3px;line-height:1.25}
+#age-popularity .popularity-rank-row b{font-size:.72rem}
+#age-popularity .popularity-track{height:6px}
+#age-popularity .popularity-overall{margin:0}
+#age-popularity .popularity-overall .popularity-list{gap:11px}
+#age-popularity .popularity-overall .popularity-track{height:8px}
+#age-popularity .chart-plan-link{padding:6px 12px;font-size:.8rem;min-height:0;justify-self:start;margin:0}
+@media(min-width:1000px){#age-popularity:not([hidden]){display:grid;grid-template-columns:minmax(0,2.2fr) minmax(230px,1fr);align-items:stretch}
+#age-popularity .discovery-heading{grid-column:1/-1}#age-popularity .popularity-age-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#age-popularity .chart-plan-link{grid-column:1/-1}}
+@media(max-width:999px){#age-popularity .popularity-overall{margin:9px 0}#age-popularity .popularity-age-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#age-popularity .popularity-age-card{padding:8px}#age-popularity .popularity-rank-label strong{font-size:.71rem}#age-popularity .popularity-rank-row{grid-template-columns:16px minmax(0,1fr) auto;gap:4px}#age-popularity .popularity-rank-number{width:16px;height:16px}}
+
+/* On wide screens use one compact row per comparison, preserving every rank. */
+#age-popularity .chart-plan-link{display:none!important}
+#age-popularity .discovery-heading .section-kicker{display:none}
+@media(min-width:1170px){
+ #age-popularity:not([hidden]){display:flex;flex-direction:column;gap:7px;align-items:stretch}
+ #age-popularity .popularity-age-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+ #age-popularity .popularity-age-card{padding:8px}
+ #age-popularity .popularity-overall{padding:8px 10px}
+ #age-popularity .popularity-overall .popularity-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+ #age-popularity .popularity-overall .popularity-track{height:6px}
+ #age-popularity .popularity-rank-label strong{font-size:.74rem;line-height:1.2}
+ #age-popularity .popularity-list{gap:5px}
+}
