@@ -133,4 +133,4 @@ $env:HANSANG_DB_CATALOG_ENABLED='false'
 - 실결제·실배송 미연동. 관리자 체험·인기 통계·지점 주소는 과제용 예시이며 실제 주문·고객 데이터와 분리합니다.
 - 음식·라이프스타일·후기 사진은 AI 제작 참고 이미지입니다.
 
-[프론트엔드 계획서](frontend_plan.md) · [백엔드 계획서](backend_plan.md) · [DB 스키마](sql/schema.sql)
+[프론트엔드 계획서](frontend_plan.md) · [백엔드 계획서](backend_plan.md) · [DB 스키마](sql/schema.sql) · [SQL 구성 및 실행 안내](sql/README.md)
