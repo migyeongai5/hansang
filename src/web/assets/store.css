@@ -1281,7 +1281,7 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 @media(max-width:760px){#home .home-weekly-strip{padding:14px 10px 16px}.home-weekly-strip-grid{grid-template-columns:repeat(7,minmax(60px,1fr));overflow-x:auto;gap:7px;padding-bottom:4px}.home-weekly-tile{padding:8px 4px;border-radius:13px}.home-weekly-tile .home-weekly-thumb{width:48px}.home-weekly-tile strong{font-size:.9rem}}
 
 /* Home search opens the Hansangbot dialog. */
-#home-consult-form,#home-consult-input{cursor:pointer}
+#home-consult-input{cursor:text} #home-consult-form button{cursor:pointer}
 #order-helper #helper-browse[hidden]{display:none!important}
 #helper-recommendations-dock .design-recommendations{margin-top:12px;padding:14px}
 @media(max-width:600px){#helper-recommendations-dock .design-rec-grid{grid-template-columns:1fr}}
@@ -1350,3 +1350,7 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 #home .home-consult-search input{font-size:clamp(.85rem,1.13vw,1.02rem);font-weight:600}
 #home .home-consult-search .design-search-form button{background:#ffe100;color:#102e1c;font-weight:850}
 @media(max-width:760px){#home.hero-editorial .hero-copy{gap:10px;padding:20px 14px}#home .helper-launcher.robot-beside-title img{width:100px}#home .home-brand-copy .home-brand-tagline{font-size:1.12rem}#home .home-brand-copy .home-consult-question{font-size:.89rem}#home .home-consult-search .design-search-form{min-height:54px}}
+
+.home-ai-note{display:block;margin:8px 0 0;color:#52735d;font-size:.74rem;text-align:left}.home-ai-model{display:block;color:#48694e;font-size:.72rem;font-weight:700;margin-bottom:5px}
+
+#home #open-helper{position:static;cursor:default;pointer-events:none;box-shadow:none;transform:none}#home #open-helper img,#home #open-helper .hansang-mascot-frame{animation:none!important;transform:none!important}

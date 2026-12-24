@@ -44,8 +44,8 @@
         <p class="hero-caption">$hero_caption</p>
         <div class="hero-benefits"><span><strong>₩10,000</strong><small>$plan_daily</small></span><span><strong>$hero_week_value</strong><small>$plan_week</small></span><span><strong>₩0</strong><small>$delivery_week_short</small></span></div>
         
-      <div class="home-consult-search"><form id="home-consult-form" class="design-search-form" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="home-consult-input" type="search" maxlength="300" readonly aria-haspopup="dialog" aria-controls="order-helper" aria-label="원하는 식단 입력" autocomplete="off" placeholder="예: 연어와 채소가 들어간 저녁 식단"><button type="submit" aria-label="식단 상담 시작">→</button></form>
-<div id="home-consult-replies" class="home-consult-replies" role="log" aria-live="polite" hidden></div><div id="home-recommendations-dock"></div></div>
+      <div class="home-consult-search"><form id="home-consult-form" class="design-search-form" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="home-consult-input" type="search" maxlength="300" aria-controls="home-consult-replies home-recommendations-dock" aria-label="원하는 식단 입력" autocomplete="off" placeholder="예: 연어와 채소가 들어간 저녁 식단"><button type="submit" aria-label="식단 상담 시작">→</button></form>
+<small class="home-ai-note"><span class="coverage-ko">AI 답변 · 개인정보는 입력하지 마세요.</span><span class="coverage-en">AI answers · Do not enter personal information.</span></small><div id="home-consult-replies" class="home-consult-replies" role="log" aria-live="polite" hidden></div><div id="home-recommendations-dock"></div></div>
       </div>
       <div class="hero-art hero-weekly-art">
         <section id="hero-weekly" class="hero-weekly" aria-label="$explore_title">
@@ -308,10 +308,9 @@ $popularity_chart
       </div>
     </div>
   </dialog>
-  <button class="helper-launcher" id="open-helper" type="button" aria-haspopup="dialog" aria-controls="order-helper" lang="$locale">
-    <img src="/web-assets/hansang-table-robot.png" alt="" width="56" height="56">
-    <span><strong lang="en">Hansang</strong><small data-helper-text="helper">$helper</small></span>
-  </button>
+  <div class="helper-launcher robot-beside-title" id="open-helper" lang="$locale">
+    <img src="/web-assets/hansang-table-robot.png" alt="Hansangbot" width="56" height="56">
+  </div>
   <dialog id="order-helper" aria-labelledby="helper-title" lang="$locale" data-translations="$helper_translations">
     <div class="cart-panel">
       <div class="cart-heading">

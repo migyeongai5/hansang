@@ -182,15 +182,10 @@ const supportPanel = document.querySelector(".helper-support");
 const phoneLanguage = document.querySelector("#phone-language");
 
 function presentHelper() {
-  if(helper.open)return;
-  if(supportPanel&&modalDock)modalDock.append(supportPanel);
-  helper.showModal();
-  requestAnimationFrame(()=>document.getElementById("support-question")?.focus());
+  if(helper.open)helper.close();
+  if(location.hash && location.hash!=="#home")location.hash="home";
+  requestAnimationFrame(()=>document.getElementById("home-consult-input")?.focus());
 }
-const homeSearchLauncher=document.getElementById("home-consult-form");
-homeSearchLauncher?.addEventListener("click",event=>{event.preventDefault();presentHelper();});
-homeSearchLauncher?.addEventListener("submit",event=>{event.preventDefault();presentHelper();});
-document.getElementById("home-consult-input")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();presentHelper();}});
 helper.addEventListener("click",event=>{const link=event.target.closest("a[href^='#']");if(link&&helper.open)helper.close();});
 helper.addEventListener("close", () => {
   if (!helper.open && supportPanel && phoneDock) phoneDock.append(supportPanel);
@@ -204,12 +199,6 @@ if (phoneLanguage) {
 }
 
 
-openHelper.addEventListener("click", () => {
-  helperEmpty.hidden = true;
-  exportDetails.hidden = true;
-  copyStatus.textContent = "";
-  presentHelper();
-});
 document.querySelector("#helper-browse").addEventListener("click", () => helper.close());
 document.querySelector("#helper-cart").addEventListener("click", () => {
   helper.close();
@@ -244,7 +233,7 @@ document.querySelector("#helper-export").addEventListener("click", () => {
 });
 prepareOrder.addEventListener("click", () => {
   dialog.close();
-  presentHelper();
+  helper.showModal();
   showExport([...quantities].filter(([id]) => !unselected.has(id)));
 });
 selectCart.addEventListener("change", () => {
@@ -606,14 +595,30 @@ window.addEventListener("hashchange", updateLanguageLinks);
    }
    let homeBusy=false;
    window.addEventListener("hansang-home-support",async event=>{
-    const q=event.detail.query,topic=homeGuides.topics.find(t=>q.toLowerCase().startsWith(t[1].toLowerCase()));
-    if(!topic||!homeLog)return;
-    event.preventDefault();if(homeBusy)return;
-    let panel=document.getElementById("design-recommendations");if(panel?.closest("#home"))panel.hidden=true;
-    homeMessage("customer",q);
-    if(topic[0]!=="other"){homeMessage("agent",topic[2],topic[3]);homeField.value="";homeButtons.forEach(b=>b.setAttribute("aria-pressed","false"));homeField.focus();return;}
-    homeBusy=true;const submitHome=document.querySelector("#home-consult-form button");submitHome.disabled=true;const waiting=homeMessage("agent",homeLocale==="en"?"Checking your question…":"질문을 확인하고 있어요…");
-    try{const r=await fetch("/item/meal-plan/support",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({product_id:product.value||"bibimbap",question:q,audience:audience.value,lang:homeLocale})});if(!r.ok)throw Error();const data=await r.json();if(typeof data.answer!=="string")throw Error();waiting.remove();homeMessage("agent",data.answer+(data.source?"\n\n"+data.source:""));}catch{waiting.remove();homeMessage("agent",homeLocale==="en"?"Unable to answer right now. Please try again.":"지금은 답변을 준비하지 못했어요. 다시 시도해 주세요.");}finally{homeBusy=false;submitHome.disabled=false;homeField.value="";homeButtons.forEach(b=>b.setAttribute("aria-pressed","false"));homeField.focus();}
+     event.preventDefault();
+     if(homeBusy||!homeLog)return;
+     const q=event.detail.query;
+     let panel=document.getElementById("design-recommendations");if(panel?.closest("#home"))panel.hidden=true;
+     homeMessage("customer",q);
+     homeBusy=true;const submitHome=document.querySelector("#home-consult-form button");submitHome.disabled=true;
+     homeField.value="";
+     const waiting=homeMessage("agent",homeLocale==="en"?"Hansangbot is thinking…":"한상봇이 답변을 준비하고 있어요…");
+     try{
+       const r=await fetch("/aichat/home",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({question:q,lang:homeLocale})});
+       if(r.status===429)throw new Error("limit");
+       if(r.status===422)throw new Error("private");
+       if(!r.ok)throw new Error("unavailable");
+       const data=await r.json();
+       if(typeof data.answer!=="string"||!Array.isArray(data.menu_ids))throw new Error("unavailable");
+       waiting.remove();
+       const message=homeMessage("agent",data.answer);
+       const badge=document.createElement("small");badge.className="home-ai-model";badge.textContent="OpenAI · "+data.model;message.prepend(badge);
+       if(data.menu_ids.length)window.dispatchEvent(new CustomEvent("hansang-home-ai-menus",{detail:{query:q,ids:data.menu_ids}}));
+     }catch(err){
+       waiting.remove();
+       if(err.message==="private"){homeMessage("agent",homeLocale==="en"?"Please remove personal information and try again.":"개인정보를 제외하고 다시 입력해 주세요.");}
+       else {homeMessage("agent",err.message==="limit"?(homeLocale==="en"?"The demo AI usage limit has been reached. Please try later.":"과제용 AI 호출 한도에 도달했어요. 잠시 후 다시 시도해 주세요."):(homeLocale==="en"?"The AI connection is temporarily unavailable. Please try again.":"AI 연결이 잠시 원활하지 않아요. 다시 시도해 주세요."));}
+     }finally{homeBusy=false;submitHome.disabled=false;homeField.focus();}
    });
   languageControl.addEventListener("change",renderTopics);
   quick.addEventListener("click",event=>{
@@ -1066,7 +1071,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     const genericTerms=new Set(["채소","밥","현미","잡곡","죽","국","vegetable","rice","soup","stew"]);
     const nameMatches=m=>(pref.searchTerms||[]).reduce((n,t)=>n+(m.name.toLowerCase().includes(t)?(genericTerms.has(t)?1:3):0),0);
     const score=m=>100*nameMatches(m)+pref.favorites.reduce((n,f)=>n+(f==="korean"||favoriteMenus[f]?.has(m.id)?25:0),0)+(pref.goal==="protein"?(nutrition(m.id)?.protein||0):pref.goal==="vegetable"&&vegetableFocus.has(m.id)?25:0);
-    const ranked=[...allowed].sort((a,b)=>score(b)-score(a));const picks=[];
+    const ranked=pref.aiIds?pref.aiIds.map(id=>allowed.find(m=>m.id===id)).filter(Boolean):[...allowed].sort((a,b)=>score(b)-score(a));const picks=[];
     for(let i=0;i<3;i++){const slot=pref.slots[i%pref.slots.length];const unused=ranked.filter(m=>!picks.some(x=>x.menu.id===m.id));const item=pref.query&&!pref.explicitSlots?unused[0]:(unused.find(m=>m.slots.includes(slot))||unused[0]);if(!item)break;picks.push({menu:item,slot:item.slots.includes(slot)?slot:pref.slots.find(s=>item.slots.includes(s))});}
     note.textContent=picks.length===3?(en?"Three meal kits based on your choices. Nutrition is illustrative; verify ingredients and spice separately.":"입력하신 취향을 바탕으로 기존 밀키트 3가지를 추천해 드려요. 영양은 예시이며 맵기·원재료는 확인이 필요합니다."):(en?"Fewer options match the menu names and meal times. Edit your choices for more.":"선택한 시간대 및 제외 메뉴명 조건에 맞는 메뉴가 적어요. 취향을 수정하면 더 확인할 수 있어요.");
     if(pref.query){
@@ -1092,10 +1097,11 @@ if (homePhoneSection && "IntersectionObserver" in window) {
       if(!state.selected.size){note.textContent=words.error;update();return;}
       state.revision++;resetReview();draw();if(pref.modal&&helper.open)helper.close();location.hash="meal-plan";review.click();update();
     };
-    requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
+    if(!pref.home)requestAnimationFrame(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}));
   }
   window.addEventListener("hansang-preview-taste",e=>{if(state.catalog.length)showTasteRecommendations(e.detail);else pendingTaste=e.detail;});
   window.addEventListener("hansang-modal-meal-design",e=>{const pref={...parseDesignQuery(e.detail.query),modal:true};if(state.catalog.length)showTasteRecommendations(pref);else pendingTaste=pref;});
+  window.addEventListener("hansang-home-ai-menus",e=>{const pref={...parseDesignQuery(e.detail.query),home:true,aiIds:e.detail.ids};if(state.catalog.length)showTasteRecommendations(pref);else pendingTaste=pref;});
   const designSearch=$("design-search-form"),designInput=$("design-search-input"),designStatus=$("design-search-status");
   if(designInput&&en){designInput.placeholder="e.g. Salmon and vegetables for dinner";designInput.setAttribute("aria-label","Describe your ideal meal");designSearch.querySelector("button").setAttribute("aria-label","Recommend meals");}
   const homeConsult=$("home-consult-form"),homeInput=$("home-consult-input");
@@ -1136,29 +1142,14 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   })();
 })();
 
-// Dock the larger mascot beside the hero title; float outside the opening view.
+// Static mascot image beside the home brand; only the search form sends AI questions.
 (() => {
   const title=document.getElementById('hero-title'), robot=document.getElementById('open-helper');
   if(!title||!robot)return;
-  const original=document.createComment('helper-launcher-home');robot.before(original);
   const row=document.createElement('div');row.className='hero-title-robot-row';title.before(row);row.append(title);
-  const slot=document.createElement('div');slot.className='hero-robot-slot';row.append(slot);
+  const slot=document.createElement('div');slot.className='hero-robot-slot';row.append(slot);slot.append(robot);
   const brand=document.querySelector("#home .home-brand-tagline"),question=document.querySelector("#home .home-consult-question");
   if(brand&&question){const copy=document.createElement("div");copy.className="home-brand-copy";copy.append(brand,question);row.append(copy);}
-
-  let scheduled=false;
-  function place(){
-    scheduled=false;
-    const home=(!document.body.dataset.activeStoreView||document.body.dataset.activeStoreView==='home');
-    const dock=home&&document.querySelector("#home .hero-copy").getBoundingClientRect().bottom>100;
-    robot.classList.remove('robot-under-login');robot.classList.toggle('robot-beside-title',dock);
-    robot.style.removeProperty('left');robot.style.removeProperty('top');
-    if(dock&&robot.parentElement!==slot)slot.append(robot);
-    else if(!dock&&robot.parentElement===slot)original.after(robot);
-  }
-  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(place);}}
-  window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});window.addEventListener('hashchange',schedule);
-  place();
 })();
 
 /* View navigation: show exactly one storefront section; preserve selected meal plan and chat state. */
@@ -1218,7 +1209,7 @@ for(const label of document.querySelectorAll('#open-helper > span strong,.phone-
 
 // All AI 상담 entrances open the single existing Hansangbot conversation.
 for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],.footer-links a[href="#phone-assistant"]')){
-  link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls','order-helper');link.addEventListener('click',event=>{event.preventDefault();presentHelper();});
+  link.removeAttribute('aria-haspopup');link.setAttribute('aria-controls','home-consult-input');link.addEventListener('click',event=>{event.preventDefault();presentHelper();});
 }
 
 /* The owner's new four-line home message, using the existing translated page language. */
@@ -1232,18 +1223,6 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
 })();
 
 
-
-/* A friendly, clickable speech bubble for the home mascot. */
-(() => {
-  const slot=document.querySelector("#home .hero-robot-slot"), robot=document.querySelector("#open-helper");
-  if(!slot||!robot)return;
-  const en=document.documentElement.lang==="en";
-  const bubble=document.createElement("button");bubble.type="button";bubble.className="hero-robot-speech";
-  bubble.textContent=en?"Wondering what to eat for dinner tonight?":"오늘 저녁 뭐 먹을지 고민되시나요?";
-  bubble.setAttribute("aria-haspopup","dialog");bubble.setAttribute("aria-controls","order-helper");
-  bubble.addEventListener("click",()=>{if(!helper.open)robot.click();document.getElementById("support-question")?.focus();});
-  slot.prepend(bubble);
-})();
 
 /* Header registration link, also for the currently cached template. */
 (() => {

@@ -379,3 +379,36 @@ class CloudMealAndOrderTests(TestCase):
         with patch("src.app.web.cloud_enabled",return_value=True),patch("src.app.web.current_member",return_value={"id":uid,"role":"member"}),patch("src.app.web.get_client",return_value=db):
             self.assertEqual(TestClient(app).get("/account/orders?customer_id=other").status_code,200)
             db.table.return_value.select.return_value.eq.assert_called_with("customer_id",uid)
+
+class HomeChatTests(TestCase):
+    def setUp(self):
+        self.client = TestClient(app, raise_server_exceptions=False)
+        self.payload = {"question": "Recommend salmon for dinner", "lang": "en"}
+        self.catalog = [{"id":"salmon-rice","name":"Salmon rice","slots":["dinner"]}]
+
+    def test_home_chat_validates_model_menu_ids(self):
+        with patch("src.app.aichat_app._reserve_home_call"), patch("src.app.item_app.load_plan_catalog", return_value=self.catalog), patch("src.app.aichat_app.ask_llm", return_value={"model":"test-model","answer":'{"answer":"Try salmon rice","menu_ids":["salmon-rice","invented","salmon-rice"]}'}) as llm:
+            response=self.client.post("/aichat/home",json=self.payload)
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.json()["menu_ids"],["salmon-rice"])
+            self.assertEqual(response.json()["provider"],"openai")
+            self.assertFalse(response.json()["saved"])
+            self.assertEqual(llm.call_args.kwargs["max_output_tokens"],450)
+
+    def test_home_chat_does_not_forward_email(self):
+        with patch("src.app.aichat_app.ask_llm") as llm:
+            response=self.client.post("/aichat/home",json={"question":"my email is test@example.com","lang":"en"})
+            self.assertEqual(response.status_code,422)
+            llm.assert_not_called()
+
+    def test_home_chat_rate_limit(self):
+        from fastapi import HTTPException
+        with patch("src.app.aichat_app._reserve_home_call",side_effect=HTTPException(429,"limit")), patch("src.app.aichat_app.ask_llm") as llm:
+            response=self.client.post("/aichat/home",json=self.payload)
+            self.assertEqual(response.status_code,429)
+            llm.assert_not_called()
+
+    def test_home_chat_bad_model_output(self):
+        with patch("src.app.aichat_app._reserve_home_call"), patch("src.app.item_app.load_plan_catalog",return_value=self.catalog), patch("src.app.aichat_app.ask_llm",return_value={"model":"test","answer":"not JSON"}):
+            response=self.client.post("/aichat/home",json=self.payload)
+            self.assertEqual(response.status_code,503)

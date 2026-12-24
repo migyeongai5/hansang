@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-def ask_llm(prompt, provider="openai"):
+def ask_llm(prompt, provider="openai", *, instructions=None, max_output_tokens=1200):
     if not prompt.strip():
         raise ValueError("모델에 보낼 문장을 입력하세요.")
     if provider == "openai":
@@ -17,7 +17,7 @@ def ask_llm(prompt, provider="openai"):
         if not model or not key:
             raise RuntimeError("OPENAI_MODEL과 OPENAI_API_KEY를 설정하세요.")
         client = OpenAI(api_key=key, timeout=45, max_retries=0)
-        response = client.responses.create(model=model, input=prompt, max_output_tokens=1200, store=False)
+        response = client.responses.create(model=model, input=prompt, max_output_tokens=max_output_tokens, store=False, **({"instructions": instructions} if instructions else {}))
         if getattr(response, "status", None) == "incomplete":
             raise RuntimeError("모델 응답이 출력 한도에서 중단됐습니다.")
         answer = response.output_text

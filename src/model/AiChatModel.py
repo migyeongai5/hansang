@@ -28,3 +28,8 @@ class WholesaleInquiryModel(BaseModel):
     company_name: str = Field(min_length=1, max_length=150)
     business_email: str = Field(min_length=3, max_length=254)
     confirmed: StrictBool
+
+
+class HomeQuestionModel(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+    lang: Literal["ko", "en"] = "ko"

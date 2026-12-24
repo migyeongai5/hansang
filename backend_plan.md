@@ -23,7 +23,8 @@
 | /item/getall | 상품 조회 |
 | /item/meal-plan/catalog | 밀키트 식단 조회 |
 | /item/meal-plan/preview | 식단·가격 계산 |
-| /item/meal-plan/support | 상담·메뉴 안내 |
+| /item/meal-plan/support | 기본 상담·메뉴 안내 |
+| /aichat/home | OpenAI 상담 및 메뉴 추천 |
 | /board/getall | 게시판 조회 |
 | /account/signup, /account/login | 회원가입·로그인 |
 | /account/cart, /account/orders | 장바구니·주문 |
@@ -35,8 +36,9 @@
 - Supabase Auth, 관리자 권한 검사 및 RLS 적용
 - 과제용 관리자 체험은 가상 데이터만 사용하며 실제 DB를 수정하지 않음
 - API 키 및 DB 비밀 키는 서버 환경변수로 관리
+- 홈 LLM: 프로세스당 24시간 60회, 분당 접속자 6회, 동시 2회, 대화 미저장. 재시작 시 한도 초기화.
 
 ## 5. 검증 및 향후 계획
-- 자동 테스트 22건 통과(2026-12-24 기준)
+- 자동 테스트 26건 통과(2026-12-24 기준)
 - Supabase 식단 조회 및 테스트 주문 저장 확인
 - 실제 결제, 배송 API 및 운영 정책은 향후 연동
