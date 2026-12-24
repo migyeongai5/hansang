@@ -740,11 +740,9 @@ def account_page(request: Request, lang: str = "ko"):
             products = "Sample products" if en else "예시 상품"
             posts = "Sample posts" if en else "예시 게시글"
             orders = "Sample orders" if en else "예시 주문"
-            demo_link = "Sign in as real administrator" if en else "실제 관리자 로그인"
-            reset = "Reset demo data" if en else "예시 데이터 초기화"
             sample_orders = demo_orders(locale)
             sample_json = escape(json.dumps(sample_orders, ensure_ascii=False), quote=True)
-            content = f'<div id="admin-dashboard" data-mode="demo" data-demo-orders="{sample_json}"><div class="admin-metrics"><section class="cart-box"><small>{demo_label}</small><strong>30</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong>{len(sample_orders)}</strong></section></div>{sample_popularity_chart(admin=True)}<p class="demo-note">{"Use only fictional data. Saved in this browser tab." if en else "실제 개인정보는 입력하지 마세요. 예시 정보만 이 브라우저 탭에 저장합니다."}</p><p><button class="add" type="button" id="admin-demo-reset">{reset}</button> <a class="order-button" href="/login?lang={locale}&amp;next=/admin">{demo_link}</a></p><div class="admin-panels" id="admin-panels"></div></div>'
+            content = f'<div id="admin-dashboard" data-mode="demo" data-demo-orders="{sample_json}"><div class="admin-metrics"><section class="cart-box"><small>{demo_label}</small><strong>30</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong>{len(sample_orders)}</strong></section></div>{sample_popularity_chart(admin=True)}<div class="admin-panels" id="admin-panels"></div></div>'
         else:
             notice = "Manage Hansang test data. No real payment or delivery." if en else "한상 관리자 전용 화면입니다. 실제 결제·배송은 연결하지 않았습니다."
             if cloud_enabled():
