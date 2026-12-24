@@ -840,7 +840,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     else row.append(element("strong",fmt(menu.price_krw??10000)));
     return row;
   }
-  function addSeasonalMenus(menus, isSet=false){
+  function addSeasonalMenus(menus){
     if(!state.plan||$("plan-generate").disabled)return;
     const reserved=new Set(state.selected);
     const choices=[];
@@ -853,7 +853,6 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     }
     for(const [i,menu] of choices){state.ids[i]=menu.id;state.selected.add(i);}
     state.revision++;resetReview();draw();
-    if(isSet){specialNotice.textContent=en?"Added three rice cake soup meal kits.":"떡국 밀키트 3종 세트 담기 완료!";return;}
     const [i,menu]=choices[0],m=state.plan.meals[i];
     specialNotice.textContent=(en?"Added: ":"담기 완료: ")+menu.name+" · "+m.day+(en?" day ":"일차 ")+m.slot_label;
   }
@@ -869,16 +868,8 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   function renderSpecials(){
     if(!specialGrid)return;
     specialGrid.replaceChildren();
-    for(const menu of state.catalog.filter(m=>m.sale_percent===10&&!m.new_year_tteokguk))specialGrid.append(seasonalCard(menu));
+    for(const menu of state.catalog.filter(m=>m.sale_percent===10))specialGrid.append(seasonalCard(menu));
     if(!specialGrid.children.length)specialGrid.append(element("p",en?"Special menus are unavailable right now.":"현재 특가 메뉴를 불러오지 못했어요."));
-    const collection=$("tteokguk-collection"), grid=$("tteokguk-grid"), setButton=$("tteokguk-set-add");
-    const menus=state.catalog.filter(m=>m.new_year_tteokguk);
-    if(!collection||!grid||!setButton)return;
-    collection.hidden=!menus.length;
-    grid.replaceChildren(...menus.map(seasonalCard));
-    setButton.disabled=!state.plan||menus.length!==3;
-    setButton.textContent=(en?"Add all 3 · ":"3종 세트 담기 · ")+fmt(menus.reduce((n,m)=>n+m.price_krw,0));
-    setButton.onclick=()=>addSeasonalMenus(menus,true);
   }
   specialReview?.addEventListener("click",()=>review.click());
 

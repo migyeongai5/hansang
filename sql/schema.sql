@@ -67,9 +67,3 @@ grant select on table public.hansang_profiles to authenticated;
 grant select, insert, update on table public.hansang_profiles to service_role;
 commit;
 notify pgrst, 'reload schema';
-
-insert into public.item (id,name,price,rate,spec) values
- ('tteokguk-beef','소고기 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Beef rice cake soup meal kit"}'::jsonb),
- ('tteokguk-sagol','사골 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Beef bone broth rice cake soup meal kit"}'::jsonb),
- ('tteokguk-oyster','매생이 굴 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Seaweed and oyster rice cake soup meal kit"}'::jsonb)
-on conflict (id) do nothing;

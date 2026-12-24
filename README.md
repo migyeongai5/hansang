@@ -19,9 +19,9 @@
 
 ### 밀키트 담기 화면
 
-![밀키트 담기 — 새해 특가 상품, 떡국 개별 상품과 3종 세트](screenshots/hansang-shopping-screen.png)
+[밀키트 담기 화면 보기](https://hansang.onrender.com/?lang=ko#meal-plan)
 
-상품별 담기 버튼이나 3종 세트 담기를 눌러 원하는 밀키트를 선택하고, 선택 수량과 금액을 확인합니다.
+상품별 담기 버튼을 눌러 원하는 밀키트를 선택하고, 선택 수량과 금액을 확인합니다.
 
 ### 관리자 페이지 (CRUD 및 구매순위)
 
@@ -40,7 +40,7 @@
 |---|---|
 | AI 식단 상담 | 홈 검색창에 원하는 메뉴나 식단을 입력하면 OpenAI GPT-4.1-mini가 카탈로그 기반으로 추천합니다. 팝업 없이 답변과 추천 메뉴를 표시합니다. |
 | 일주일 식단 | 월~일 아침·점심·저녁 식단을 확인하고 원하는 메뉴만 선택하거나 교체합니다. PC·모바일 반응형 화면을 지원합니다. |
-| 밀키트 쇼핑 | 개별 밀키트와 떡국 3종 세트를 선택하고 장바구니에서 수량·최종 금액을 확인합니다. |
+| 밀키트 쇼핑 | 개별 밀키트를 선택하고 장바구니에서 수량·최종 금액을 확인합니다. |
 | 지점 찾기 | 강남·강서·강북·강동 4개 예시 지점과 카카오맵을 연결해 선택 지점의 위치를 표시합니다. |
 | 회원·게시판 | 회원가입, 로그인, 마이페이지, 식단 취향, 테스트 주문 내역, 공지·후기·레시피를 제공합니다. |
 | 인기 메뉴·관리자 | 가상 주문 100건으로 전체 TOP 5·연령대별 TOP 3을 시각화합니다. 관리자 상품·게시글 등록·조회·수정·삭제(CRUD)와 주문 조회를 구현했습니다. |
@@ -52,7 +52,6 @@
 ### 상품 및 가격 정책
 
 - 일반 밀키트: 1인분 10,000원 / 기존 새해 특가 3종: 각 9,000원(10% 할인)
-- 소고기·사골·매생이 굴 떡국: 각 10,000원 / 3종 세트 30,000원
 - 전 상품 무료배송 정책. 주문 시 서버에서 선택한 상품만 합산하고 할인 여부를 재검증합니다.
 - 예: 특가 2개 + 일반 1개 = 28,000원, 배송비 0원
 
@@ -74,7 +73,7 @@ src/model/  데이터 모델
 src/web/    HTML·CSS·JS·이미지
 src/test/   자동 테스트
 sql/        schema.sql (DB 스키마)
-screenshots/ 문서용 화면 캡처 4장
+screenshots/ 문서용 화면 캡처
 ```
 
 ## 시스템 구조
@@ -103,7 +102,6 @@ Supabase의 PostgreSQL에서 사용하는 SQL을 현재 기능 기준으로 정�
 | CHECK | 게시판 분류, 상품 JSON 규격, 주문 수량·가격 검증 |
 | CREATE INDEX | 회원별 최신 주문 조회 |
 | ENABLE ROW LEVEL SECURITY · GRANT · REVOKE | 데이터 접근 권한 설정 |
-| INSERT · ON CONFLICT DO NOTHING | 떡국 밀키트 3종 추가 및 기존 상품 보존 |
 | BEGIN · COMMIT · NOTIFY | 주문 관련 변경을 묶고 API 스키마 갱신 |
 
 현재 주문은 `hansang_orders`에 저장하며 과거 월간 식단 요청 SQL은 제거했다. 도매 문의용 `order`는 별도 API에서 사용하는 구조이다. `hansang_profiles`는 기존 Supabase Auth와 연결되어 있어야 한다.
@@ -111,7 +109,7 @@ Supabase의 PostgreSQL에서 사용하는 SQL을 현재 기능 기준으로 정�
 **운영 DB에는 이미 적용되어 있으므로 아래 SQL을 다시 실행할 필요가 없다.** 현재 파일은 기존 회원 프로필과 설정을 전제로 하는 스키마이며 신규 Supabase 프로젝트의 완전한 설치 스크립트는 아니다.
 
 <details>
-<summary>정리된 SQL 전체 보기 (75줄)</summary>
+<summary>정리된 SQL 전체 보기 (69줄)</summary>
 
 ```sql
 create table if not exists public.aichat (
@@ -183,12 +181,6 @@ grant select on table public.hansang_profiles to authenticated;
 grant select, insert, update on table public.hansang_profiles to service_role;
 commit;
 notify pgrst, 'reload schema';
-
-insert into public.item (id,name,price,rate,spec) values
- ('tteokguk-beef','소고기 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Beef rice cake soup meal kit"}'::jsonb),
- ('tteokguk-sagol','사골 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Beef bone broth rice cake soup meal kit"}'::jsonb),
- ('tteokguk-oyster','매생이 굴 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Seaweed and oyster rice cake soup meal kit"}'::jsonb)
-on conflict (id) do nothing;
 ```
 
 </details>
@@ -235,7 +227,7 @@ $env:HANSANG_DB_CATALOG_ENABLED='false'
 로컬 테스트는 외부 서비스 없이 실행되며 상품 가격, 할인, 메뉴 선택, 주문 금액, 접근 권한을 확인합니다.
 
 - 자동 테스트 28건 통과 (2026-12-24)
-- Supabase 카탈로그와 가격 계산, 떡국 세트 담기, Render 배포 검증
+- Supabase 카탈로그와 가격 계산 및 Render 배포 검증
 - 실결제·실배송 미연동. 관리자 체험·인기 통계·지점 주소는 과제용 예시이며 실제 주문·고객 데이터와 분리합니다.
 - 음식·라이프스타일·후기 사진은 AI 제작 참고 이미지입니다.
 

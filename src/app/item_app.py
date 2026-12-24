@@ -49,7 +49,6 @@ QUANTITY_DISCOUNT_PERCENT = 0
 SLOTS = ("breakfast","lunch","dinner")
 SLOT_LABELS = {"ko":{"breakfast":"아침","lunch":"점심","dinner":"저녁"},"en":{"breakfast":"Breakfast","lunch":"Lunch","dinner":"Dinner"}}
 DISCOUNTS = {}
-TTEOKGUK_IDS = ("tteokguk-beef", "tteokguk-sagol", "tteokguk-oyster")
 NEW_YEAR_SALE_PERCENT = 10
 NEW_YEAR_SALE_IDS = ("bibimbap-bowl", "chicken-bowl", "salmon-rice")
 
@@ -79,9 +78,6 @@ PLAN_CATALOG = (
  ("chicken-soup",None,"닭고기 채소국·잡곡밥","Chicken vegetable soup and multigrain rice"),
  ("fishcake-soup","fishcake-soup","어묵 채소탕·잡곡밥","Fish cake vegetable soup and multigrain rice"),
  ("seafood-pancake","pajeon","해물 파전·채소·잡곡밥","Seafood pancake, vegetables and multigrain rice"),
- ("tteokguk-beef","tteokguk-beef","소고기 떡국 밀키트","Beef rice cake soup meal kit"),
- ("tteokguk-sagol","tteokguk-sagol","사골 떡국 밀키트","Beef bone broth rice cake soup meal kit"),
- ("tteokguk-oyster","tteokguk-oyster","매생이 굴 떡국 밀키트","Seaweed and oyster rice cake soup meal kit"),
 )
 INDEX={x[0]:x for x in PLAN_CATALOG}
 BREAKFAST=[x[0] for x in PLAN_CATALOG[:7]]
@@ -91,8 +87,6 @@ DEFAULT_SLOTS={1:["dinner"],2:["lunch","dinner"],3:list(SLOTS)}
 
 def product(mid,lang):
     _,pic,ko,en=INDEX[mid]
-    if mid in TTEOKGUK_IDS:
-        return {"id":mid,**product_price(mid),"name":ko if lang=="ko" else en,"image":"/web-assets/"+mid+".jpg","image_tile":None,"servings":1,"slots":list(SLOTS),"new_year_tteokguk":True}
     index=list(INDEX).index(mid)
     sheet=("hansang-breakfast-grid.png" if index<7 else "hansang-lunch-grid.png" if index<16 else "hansang-dinner-grid.png")
     tile=index if index<7 else index-7 if index<16 else index-16
