@@ -8,7 +8,7 @@
 
 ## 2. 실제 메인 화면
 
-![한상 첫 화면 — SALE 배너, 한복 한상봇, 검색창, 주간 식단 및 월~일 메뉴](hansang-home-screen.png)
+![한상 첫 화면 — SALE 배너, 한복 한상봇, 검색창, 주간 식단 및 월~일 메뉴](screenshots/hansang-home-screen.png)
 
 - 상단: 새해한상 SALE 10% 할인, 특가 메뉴 보기
 - 왼쪽: 한복 한상봇 이미지와 LLM 검색창 (팝업 없이 직접 상담)
@@ -18,19 +18,19 @@
 
 ### AI Chat (한상봇 식단 상담)
 
-![한상봇 AI 상담 검색창](hansang-aichat-screen.png)
+![한상봇 AI 상담 검색창](screenshots/hansang-aichat-screen.png)
 
 검색창에 "연어와 채소가 들어간 저녁 식단"처럼 원하는 한 끼를 입력하면 OpenAI가 카탈로그를 바탕으로 메뉴를 추천합니다. 답변은 홈 화면에 직접 표시됩니다.
 
 ### 밀키트 담기 화면
 
-![새해 특가와 떡국 3종 세트 담기](hansang-shopping-screen.png)
+![새해 특가와 떡국 3종 세트 담기](screenshots/hansang-shopping-screen.png)
 
 - 특가·일반 상품 사진, 가격과 담기 버튼을 구분하고 세트 담기를 지원한다.
 
 ### 관리자 CRUD 화면
 
-![구매순위 분석·상품 관리·게시판 관리·테스트 주문](hansang-admin-screen.png)
+![구매순위 분석·상품 관리·게시판 관리·테스트 주문](screenshots/hansang-admin-screen.png)
 
 - 상품·게시글 등록(Create), 조회(Read), 수정(Update), 삭제(Delete)를 제공한다.
 - 가상 주문 분석 및 연령 필터를 지원하며, 체험용 CRUD는 실제 DB를 변경하지 않는다.

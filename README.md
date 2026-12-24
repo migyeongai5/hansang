@@ -9,23 +9,23 @@
 
 ## 메인 화면
 
-![한상 메인 화면 — 새해 특가, 한상봇 검색창, 일주일 메뉴](hansang-home-screen.png)
+![한상 메인 화면 — 새해 특가, 한상봇 검색창, 일주일 메뉴](screenshots/hansang-home-screen.png)
 
 ### AI Chat (한상봇 식단 상담)
 
-![한상봇 AI 상담 검색창](hansang-aichat-screen.png)
+![한상봇 AI 상담 검색창](screenshots/hansang-aichat-screen.png)
 
 검색창에 "연어와 채소가 들어간 저녁 식단"처럼 원하는 한 끼를 입력하면 OpenAI가 카탈로그를 바탕으로 메뉴를 추천합니다. 답변은 홈 화면에 직접 표시됩니다.
 
 ### 밀키트 담기 화면
 
-![밀키트 담기 — 새해 특가 상품, 떡국 개별 상품과 3종 세트](hansang-shopping-screen.png)
+![밀키트 담기 — 새해 특가 상품, 떡국 개별 상품과 3종 세트](screenshots/hansang-shopping-screen.png)
 
 상품별 담기 버튼이나 3종 세트 담기를 눌러 원하는 밀키트를 선택하고, 선택 수량과 금액을 확인합니다.
 
 ### 관리자 페이지 (CRUD 및 구매순위)
 
-![관리자 — 구매순위 분석, 상품·게시판 CRUD, 테스트 주문 조회](hansang-admin-screen.png)
+![관리자 — 구매순위 분석, 상품·게시판 CRUD, 테스트 주문 조회](screenshots/hansang-admin-screen.png)
 
 - **C (Create):** 새 상품·게시글 등록
 - **R (Read):** 상품·게시글 목록과 주문 내역 조회
