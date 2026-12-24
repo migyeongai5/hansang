@@ -82,31 +82,18 @@ screenshots/ 문서용 화면 캡처
 
 FastAPI는 OpenAI API를 호출하여 식단을 추천하고, 브라우저는 Kakao Maps JavaScript SDK로 지도 위치를 표시합니다.
 
-| 주요 데이터 | 저장 내용 |
-|---|---|
-| aichat | 기존 AI 기록 API (홈 검색 상담은 저장하지 않음) |
-| item | 상품명, 가격, 메뉴 규격(spec), 판매 상태 |
-| board | 공지, 후기, 레시피 |
-| hansang_profiles | 회원 정보, 권한, 취향, 장바구니 |
-| hansang_orders | 선택 메뉴, 주문 수량, 주문 금액, 테스트 주문 상태 |
+| 주요 데이터 | 저장 내용 | 적용한 SQL문 요약 |
+|---|---|---|
+| `aichat` | 기존 AI 기록 API (홈 검색 상담은 저장하지 않음) | `CREATE TABLE aichat`: 질문, 답변, 모델, 생성일 정의 |
+| `item` | 상품명, 가격, 상품 규격(spec), 판매 상태 | `CREATE TABLE item`, `spec JSONB`, `CHECK`: 상품 정보 및 JSON 규격 검증 |
+| `board` | 공지, 후기, 레시피 | `CREATE TABLE board`, `category TEXT`, `CHECK`: 게시글 유형을 NOTICE·REVIEW·RECIPE로 제한 |
+| `hansang_profiles` | 회원 정보, 권한, 취향, 장바구니 | `ALTER TABLE hansang_profiles`, `ADD COLUMN`, `GRANT / REVOKE`: 취향·장바구니 JSONB 추가 및 접근 권한 설정 |
+| `hansang_orders` | 선택 메뉴, 주문 수량, 주문 금액, 테스트 주문 상태 | `CREATE TABLE hansang_orders`, `REFERENCES`, `CHECK`, `CREATE INDEX`: 회원과 주문 연결, 수량·가격 검증, 주문 조회 최적화 |
 
 - 실제 SQL: [sql/schema.sql](sql/schema.sql) (54줄)
-- 테이블 생성, 회원·주문 연결, 주문 금액 검증, RLS 접근 권한을 정의합니다.
+- 회원·주문 접근 권한은 RLS로 관리하고 `BEGIN / COMMIT`으로 관련 변경을 묶습니다.
 - 기존 Supabase Auth 및 회원 프로필과 연동합니다. 현재 운영 DB에 재실행할 필요는 없습니다.
-
-### 사용한 SQL 유형
-
-| 유형 | 주요 명령 | 활용 목적 |
-|---|---|---|
-| DDL (데이터 정의어) | `CREATE TABLE`, `ALTER TABLE`, `CREATE INDEX` | 테이블·컬럼 생성 및 주문 조회 인덱스 |
-| DQL (데이터 조회어) | `SELECT` | 상품·게시글·회원·주문 조회 |
-| DML (데이터 조작어) | `INSERT`, `UPDATE`, `DELETE` | 상품·게시글 CRUD, 회원 정보·장바구니·테스트 주문 저장 |
-| DCL (데이터 제어어) | `GRANT`, `REVOKE` | 회원과 서버의 접근 권한 제어 |
-| TCL (트랜잭션 제어어) | `BEGIN`, `COMMIT` | 관련 DB 변경을 한 단위로 적용 |
-
-- `PRIMARY KEY`, `REFERENCES`, `CHECK`: 회원·주문 관계와 가격·데이터 무결성 검증
-- `JSONB`: 상품 규격, 식단 취향, 장바구니, 선택 메뉴 저장
-- 데이터 조회 및 CRUD는 Python의 Supabase SDK를 통해 수행합니다. SQL 파일은 DB 구조 및 권한을 정의합니다.
+- 조회·등록·수정·삭제는 Python Supabase SDK를 통해 수행합니다.
 
 ### 주요 REST API
 
