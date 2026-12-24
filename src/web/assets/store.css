@@ -1239,3 +1239,14 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
  #age-popularity .popularity-rank-label strong{font-size:.74rem;line-height:1.2}
  #age-popularity .popularity-list{gap:5px}
 }
+
+/* Photo-based ranking, using existing catalog reference meal tiles. */
+#age-popularity .popularity-picture-row{grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:6px}
+#age-popularity .popularity-food-photo{display:block;position:relative;width:38px;height:38px;border-radius:9px;border:1px solid #dce4d3;background-repeat:no-repeat;background-color:#f1eee6;box-sizing:border-box}
+#age-popularity .popularity-food-photo .popularity-rank-number{position:absolute;bottom:-2px;left:-2px;width:17px;height:17px;border:1px solid #fff;font-size:.66rem;line-height:1;box-shadow:0 1px 3px #29452e24}
+#age-popularity .popularity-picture-row .popularity-rank-label strong{margin:0;line-height:1.22;font-size:clamp(.72rem,.96vw,.83rem)}
+#age-popularity .popularity-picture-row b{font-size:.72rem}
+#age-popularity .popularity-list{gap:7px}
+#age-popularity .popularity-overall .popularity-picture-row{grid-template-columns:42px minmax(0,1fr) auto}
+#age-popularity .popularity-overall .popularity-food-photo{width:42px;height:42px}
+@media(max-width:480px){#age-popularity .popularity-picture-row{grid-template-columns:31px minmax(0,1fr) auto;gap:4px}#age-popularity .popularity-food-photo{width:31px;height:31px}#age-popularity .popularity-picture-row .popularity-rank-label strong{font-size:.69rem}#age-popularity .popularity-food-photo .popularity-rank-number{width:15px;height:15px}}

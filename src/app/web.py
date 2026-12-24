@@ -103,7 +103,15 @@ def sample_popularity_chart():
         return f'<span class="coverage-ko">{escape(ko)}</span><span class="coverage-en">{escape(en)}</span>'
     def ranks(counts, limit):
         ranked=counts.most_common(limit)
-        return "".join(f'<li class="popularity-rank-row"><span class="popularity-rank-number rank-{i}">{i}</span><div class="popularity-rank-label"><strong>{bi(*DEMO_NAMES[sku])}</strong><div class="popularity-track" aria-hidden="true"><i class="rank-color-{i}" style="width:{n/ranked[0][1]*100:.1f}%"></i></div></div><b>{n}{bi("건"," orders")}</b></li>' for i,(sku,n) in enumerate(ranked,1))
+        from src.app.item_app import product
+        menu_ids={"tofu":"tofu-roll","chicken":"chicken-bowl","bibi":"bibimbap-bowl","salmon":"salmon-rice","sundubu":"soft-tofu","abalone":"abalone-rice","perilla":"perilla-mushroom","porridge":"pumpkin-porridge"}
+        cards=[]
+        for i,(sku,n) in enumerate(ranked,1):
+            menu=product(menu_ids[sku],"ko")
+            tile=menu["image_tile"]
+            background=f"background-image:url('{menu['image']}');background-size:300% 300%;background-position:{tile%3*50}% {tile//3*50}%"
+            cards.append(f'<li class="popularity-rank-row popularity-picture-row"><span class="popularity-food-photo" aria-hidden="true" style="{escape(background,quote=True)}"><span class="popularity-rank-number rank-{i}">{i}</span></span><div class="popularity-rank-label"><strong>{bi(*DEMO_NAMES[sku])}</strong></div><b>{n}{bi("건"," orders")}</b></li>')
+        return "".join(cards)
     groups=[]
     for age,ko,en,count,_ in DEMO_GROUPS:
         counts=Counter(r["menu_id"] for r in rows if r["age_group"]==age)
