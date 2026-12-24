@@ -193,7 +193,7 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
   document.querySelector("#admin-demo-reset")?.addEventListener("click",()=>{if(confirm(tr("이 탭의 예시 데이터만 초기화할까요?","Reset only the demo data in this tab?"))){try{sessionStorage.removeItem(demoKey);}catch{}location.reload();}});
  }
  const demoRequest=(path,method,data)=>{
-  if(path==="/account/admin/orders"&&method==="GET")return {enabled:true,orders:[{id:"demo-order-1",quantity:2,total_price_krw:20000,start_date:"2026-12-25",status:"TEST_REQUESTED",meals:[{date:"2026-12-25",name:tr("나물 비빔밥","Vegetable bibimbap")},{date:"2026-12-25",name:tr("연어구이 현미밥","Grilled salmon rice")}]}]};
+  if(path==="/account/admin/orders"&&method==="GET")return {enabled:true,orders:JSON.parse(root.dataset.demoOrders||"[]")};
   const match=path.match(/^\/(item|board)\/(getall|create|modify|delete)(?:\/([^/]+))?$/);
   if(!match)throw Error(tr("예시 데이터 기능만 사용할 수 있습니다.","Only demo records are available."));
   const [,kind,action,encodedId]=match, rows=demoData[kind], id=encodedId?decodeURIComponent(encodedId):null;
@@ -298,6 +298,18 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
  const pending=el("section",undefined,"cart-box admin-panel");pending.append(el("h2",tr("테스트 주문 관리","Test order management")));panels.append(pending);
  (async()=>{try{
   const result=await request("/account/admin/orders");
+   if(demo){
+    const rows=result.orders, controls=el("div",undefined,"demo-orders-toolbar"), query=el("input"), age=el("select"), status=el("p",undefined,"demo-note"), list=el("div",undefined,"demo-orders-list"), paging=el("div",undefined,"demo-orders-pages");
+    query.type="search";query.placeholder=tr("주문번호·메뉴·예시 회원 검색","Search order, menu, sample member");query.setAttribute("aria-label",query.placeholder);
+    age.setAttribute("aria-label",tr("연령대 필터","Age filter"));
+    for(const [value,label] of [["",tr("전체 연령","All ages")],...Array.from(new Map(rows.map(r=>[r.age_group,r.age_label])).entries())]){const option=el("option",label);option.value=value;age.append(option);}
+    let page=1;const size=10;const prev=btn(tr("이전","Previous"),"add",()=>{page--;render();}),next=btn(tr("다음","Next"),"add",()=>{page++;render();}),pageLabel=el("span");
+    pending.append(el("p",tr("가상 주문 "+rows.length+"건 · 예시 주문금액 ","Fictional orders: "+rows.length+" · Sample amount ")+money(rows.reduce((n,r)=>n+r.total_price_krw,0)),"demo-note"));
+    controls.append(query,age);paging.append(prev,pageLabel,next);pending.append(controls,status,list,paging);
+    function render(){const q=query.value.trim().toLowerCase(),filtered=rows.filter(r=>(!age.value||r.age_group===age.value)&&(!q||[r.id,r.name,r.customer,r.age_label].some(v=>String(v).toLowerCase().includes(q))));const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.max(1,Math.min(page,pages));list.replaceChildren();status.textContent=tr("예시 주문 "+filtered.length+"건","Sample orders: "+filtered.length);pageLabel.textContent=page+" / "+pages;prev.disabled=page===1;next.disabled=page===pages;for(const r of filtered.slice((page-1)*size,page*size)){const a=el("article",undefined,"demo-order-row"),main=el("div"),side=el("div",undefined,"demo-order-price");main.append(el("strong",r.id+" · "+r.name),el("small",r.created_at+" · "+r.customer+" · "+r.age_label));side.append(el("strong",money(r.total_price_krw)),el("small",r.quantity+tr("개 · 예시 접수"," kits · Demo request")));a.append(main,side);list.append(a);}if(!filtered.length)list.append(el("p",tr("검색 결과가 없습니다.","No matching sample orders.")));}
+    query.addEventListener("input",()=>{page=1;render();});age.addEventListener("change",()=>{page=1;render();});render();return;
+   }
+
   if(!result.enabled){pending.append(el("p",tr("주문 DB 연동 준비 중입니다.","Order DB is not enabled.")));return;}
   pending.append(el("p",tr("미결제 테스트 주문이며 실제 배송하지 않습니다.","Unpaid test orders; no real deliveries."),"demo-note"));
   if(!result.orders.length)pending.append(el("p",tr("저장된 주문 없음","No orders yet")));

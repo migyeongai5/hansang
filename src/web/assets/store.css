@@ -1135,3 +1135,50 @@ main.wrap>section[data-store-view].community-section{padding:26px 0 40px;margin:
 .admin-row-actions .add,.admin-danger{border-radius:8px;font-weight:700;padding:7px 10px;font-size:.8rem}
 .admin-danger{border:1px solid #e4b3a4;background:#fce6df;color:#8b2c1b;cursor:pointer}
 @media(max-width:800px){.admin-panels{grid-template-columns:1fr}.admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.account-main[data-account-page="/admin"]{width:calc(100% - 24px)}}
+
+/* Standalone branch finder and varied, clearly labeled sample popularity charts. */
+#seoul-branches:not([hidden]){display:grid;grid-template-columns:minmax(270px,.8fr) minmax(0,1.35fr);gap:18px;align-items:start}
+#seoul-branches .discovery-heading{grid-column:1/-1;margin-bottom:0}
+#seoul-branches .seoul-layout{display:flex;flex-direction:column;gap:12px;min-width:0}
+#seoul-branches .seoul-branch-card{order:-1;width:100%;box-sizing:border-box}
+#seoul-branches .seoul-map-wrap{width:100%;box-sizing:border-box}
+#seoul-branches .seoul-district-map{max-height:210px}
+#seoul-branches .seoul-kakao-map-panel{margin-top:0;min-width:0}
+#seoul-branches .seoul-kakao-frame{width:100%;min-height:360px}
+.popularity-age-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.popularity-age-card,.popularity-overall{background:var(--hansang-surface,#fffdf6);border:1px solid #d5dfce;border-radius:18px;padding:18px;box-shadow:0 3px 12px #304f3009;min-width:0}
+.popularity-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:15px}
+.popularity-card-head h3{font-size:1.2rem;color:#235d3b;margin:0}
+.popularity-top-label{background:#e4eee1;border-radius:999px;padding:5px 10px;color:#235d3b;font-weight:800;font-size:.78rem;white-space:nowrap}
+.popularity-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.popularity-rank-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:9px;align-items:center}
+.popularity-rank-number{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e4eee1;color:#235d3b;font-weight:800;font-size:.83rem}
+.popularity-rank-number.rank-1{background:#fce3d5;color:#9a4628}.popularity-rank-number.rank-2{background:#f9edca;color:#78501b}
+.popularity-rank-label strong{font-size:.92rem;color:#193f27;display:block;margin-bottom:6px;line-height:1.3}
+.popularity-rank-row b{white-space:nowrap;font-size:.83rem;color:#28553b;font-variant-numeric:tabular-nums}
+.popularity-track{height:11px;background:#e7eee0;border-radius:999px;overflow:hidden}
+.popularity-track i{display:block;height:100%;border-radius:999px;background:#6fa476}
+.popularity-track i.rank-color-1{background:#d96b43}.popularity-track i.rank-color-2{background:#caa23f}.popularity-track i.rank-color-3{background:#73a578}
+.popularity-overall{margin-bottom:18px;background:linear-gradient(120deg,#fffdf6,#eef3e8)}
+.popularity-overall .popularity-rank-row{grid-template-columns:29px minmax(0,1fr) auto;gap:14px}
+.popularity-overall .popularity-track{height:15px}
+@media(max-width:980px){.popularity-age-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#seoul-branches:not([hidden]){grid-template-columns:1fr}#seoul-branches .discovery-heading{grid-column:auto}.popularity-age-grid{grid-template-columns:1fr}.popularity-age-card,.popularity-overall{padding:15px}}
+
+.demo-orders-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.demo-orders-toolbar input,.demo-orders-toolbar select{border:1px solid #c5d6c0;border-radius:10px;padding:10px;background:#fffdf7;color:#235d3b;font:inherit}.demo-orders-toolbar input{flex:1;min-width:180px}.demo-orders-list{display:grid;gap:8px}.demo-order-row{display:flex;justify-content:space-between;gap:12px;border:1px solid #dce5d5;border-radius:11px;padding:12px;background:#fffdf7}.demo-order-row strong,.demo-order-row small{display:block}.demo-order-row small{color:#657863;margin-top:4px}.demo-order-price{text-align:right;white-space:nowrap}.demo-orders-pages{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px}
+
+/* Assignment map markers, fallback overview and mascot-only introduction. */
+.branch-sdk-map{height:430px;width:100%;border-radius:14px;overflow:hidden;border:1px solid #d6dfce}
+.branch-sdk-map[hidden],.seoul-kakao-frame[hidden]{display:none!important}
+.hansang-map-pin{width:46px;height:46px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);border:2px solid #fff;background:#26754d;color:white;font-size:21px;font-weight:900;box-shadow:0 4px 12px #294a3860;cursor:pointer;text-align:center;line-height:40px}
+.hansang-map-pin.selected{background:#d9633c;box-shadow:0 5px 20px #d9633c70}
+#home.hero-editorial .hero-copy{display:flex;justify-content:center;align-items:center;gap:0;min-height:clamp(300px,32vw,490px);padding:28px}
+#home .hero-copy .hero-category,#home .hero-copy .home-map-shortcut,#home .hero-copy .hero-description,#home .hero-copy .hero-caption,#home .hero-copy .hero-benefits{display:none!important}
+#home .hero-title-robot-row{display:flex!important;justify-content:center;align-items:center;width:100%}
+#home .hero-title-robot-row h1#hero-title{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;margin:0!important}
+#home .hero-robot-slot{transform:none!important;display:grid;place-items:center;place-content:center;max-width:100%;width:auto;flex:0 1 auto;min-height:0;gap:12px}
+#home .helper-launcher.robot-beside-title img{width:clamp(220px,25vw,340px);height:auto;aspect-ratio:1}
+#home .helper-launcher.robot-beside-title>span{padding:8px 18px}
+@media(max-width:900px){#home.hero-editorial .hero-copy{min-height:290px;padding:22px}#home .helper-launcher.robot-beside-title img{width:clamp(190px,45vw,275px)}}
+
+#home .hero-copy{gap:14px}#home .hero-robot-speech{display:none!important}#home .helper-launcher.robot-beside-title img{width:clamp(175px,19vw,255px)}.home-consult-search{width:100%;max-width:490px;text-align:center}.home-consult-question{font-size:clamp(1rem,1.5vw,1.25rem);font-weight:750;color:#235d3b;margin:0 0 14px}.home-consult-search .design-search-form{width:100%;box-sizing:border-box}.home-consult-search input{font-size:clamp(.82rem,1.1vw,.96rem)}@media(max-width:760px){#home .hero-copy{padding:24px 16px;min-height:0}.home-consult-search .design-search-form{min-height:51px}.home-consult-search .design-search-form button{width:38px;height:38px}}

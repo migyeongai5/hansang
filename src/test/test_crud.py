@@ -210,6 +210,11 @@ class MealPlanPreviewTests(TestCase):
         for lang in ("ko","en"):
             self.assertEqual(len(client.get("/item/meal-plan/catalog",params={"lang":lang}).json()["menus"]),21)
             for url in ("/","/admin","/my-page","/docs"):self.assertEqual(client.get(url,params={"lang":lang}).status_code,200)
+            home=client.get("/",params={"lang":lang}).text
+            self.assertIn('data-store-nav="seoul-branches"',home)
+            self.assertIn('data-store-view="seoul-branches"',home)
+            self.assertEqual(home.count('class="popularity-age-card"'),6)
+            self.assertIn('class="popularity-overall"',home)
             self.assertIn("10,000",client.post("/item/meal-plan/support",json={"product_id":"bibimbap","question":"price","lang":lang}).json()["answer"])
 
     
@@ -285,6 +290,12 @@ class AdminDashboardTests(TestCase):
             guest = client.get("/admin?lang=ko")
             self.assertEqual(guest.status_code, 200)
             self.assertIn('data-mode="demo"', guest.text)
+            from html import unescape
+            import json, re
+            orders=json.loads(unescape(re.search(r'data-demo-orders="([^"]+)"',guest.text).group(1)))
+            self.assertEqual(len(orders),100)
+            self.assertEqual(len({r["id"] for r in orders}),100)
+            self.assertTrue(all(r["total_price_krw"] == r["quantity"] * 10000 for r in orders))
             self.assertIn("/admin?lang=ko", client.get("/?lang=ko").text)
             for role, expected in (("member", 200), ("admin", 200)):
                 token = secrets.token_urlsafe(32)

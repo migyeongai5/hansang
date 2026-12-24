@@ -1023,7 +1023,12 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   window.addEventListener("hansang-preview-taste",e=>{if(state.catalog.length)showTasteRecommendations(e.detail);else pendingTaste=e.detail;});
   const designSearch=$("design-search-form"),designInput=$("design-search-input"),designStatus=$("design-search-status");
   if(designInput&&en){designInput.placeholder="e.g. Salmon and vegetables for dinner";designInput.setAttribute("aria-label","Describe your ideal meal");designSearch.querySelector("button").setAttribute("aria-label","Recommend meals");}
-  function parseDesignQuery(query){
+  const homeConsult=$("home-consult-form"),homeInput=$("home-consult-input");
+   if(homeConsult&&homeInput&&designSearch&&designInput){
+    if(en){homeInput.placeholder="e.g. Salmon and vegetables for dinner";homeInput.setAttribute("aria-label","Describe your ideal meal");homeConsult.querySelector("button").setAttribute("aria-label","Start meal consultation");}
+    homeConsult.addEventListener("submit",e=>{e.preventDefault();const q=homeInput.value.trim();if(!q)return;designInput.value=q;location.hash="my-design";requestAnimationFrame(()=>designSearch.requestSubmit());});
+   }
+   function parseDesignQuery(query){
     const q=query.toLowerCase().trim();
     // This is a local catalog matcher, not a medical or generative nutrition service.
     const vocabulary=["순두부","두부","닭가슴살","닭고기","연어","고등어","전복","버섯","비빔밥","김밥","유부","샌드위치","오트밀","요거트","견과","단호박","현미","잡곡","계란","달걀","카레","된장","어묵","파전","잡채","들깨","주먹밥","브로콜리","나물","채소","야채","샐러드","사과","바나나","죽","국","밥","면","떡볶이","스테이크","salmon","chicken","mackerel","abalone","mushroom","tofu","bibimbap","gimbap","oats","yogurt","egg","broccoli","rice","salad","curry","stew","soup","sandwich","vegetable","noodles","steak"];
@@ -1067,7 +1072,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   function place(){
     scheduled=false;
     const home=(!document.body.dataset.activeStoreView||document.body.dataset.activeStoreView==='home');
-    const dock=home&&title.getBoundingClientRect().bottom>100;
+    const dock=home&&document.querySelector("#home .hero-copy").getBoundingClientRect().bottom>100;
     robot.classList.remove('robot-under-login');robot.classList.toggle('robot-beside-title',dock);
     robot.style.removeProperty('left');robot.style.removeProperty('top');
     if(dock&&robot.parentElement!==slot)slot.append(robot);
@@ -1084,7 +1089,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   const views=[...document.querySelectorAll('main>[data-store-view]')];
   if(!views.length)return;
   const registered=new Set(views.map(v=>v.dataset.storeView));
-  const aliases={'seoul-branches':'home','weekly-menu':'meal-plan','delivery':'home','support-question':'phone-assistant','meals':'meal-plan','inquiries':'community','spec-guide':'phone-assistant','recommend':'meal-plan','main':'home'};
+  const aliases={'weekly-menu':'meal-plan','delivery':'home','support-question':'phone-assistant','meals':'meal-plan','inquiries':'community','spec-guide':'phone-assistant','recommend':'meal-plan','main':'home'};
   function selectedView(){const hash=location.hash.slice(1);return registered.has(hash)?hash:aliases[hash]||'home';}
   function showPage(){
     const page=selectedView();
@@ -1095,9 +1100,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     if(location.hash==='#support-question') {
       requestAnimationFrame(()=>document.getElementById('support-question')?.focus({preventScroll:true}));
     }
-    if(location.hash==='#seoul-branches'){
-      requestAnimationFrame(()=>{document.getElementById('seoul-branches')?.scrollIntoView({block:'start',behavior:'smooth'});window.dispatchEvent(new Event('resize'));});
-    }else{
+    {
       window.scrollTo({top:0,left:0,behavior:'instant'});
       requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});window.dispatchEvent(new Event('resize'));});
     }
@@ -1200,15 +1203,56 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
  for(const opt of select.options)opt.textContent=en?opt.dataset.en:opt.dataset.ko;
  const paths=[...map.querySelectorAll(".seoul-district.branch-enabled")];
  const branchButtons=[...document.querySelectorAll(".seoul-branch-choice")];
+  const exampleAddresses={"11680":"서울 강남구 학동로 426","11500":"서울 강서구 화곡로 302","11305":"서울 강북구 도봉로89길 13","11740":"서울 강동구 성내로 25"};
+  const sdkPanel=document.querySelector("#branch-sdk-map"), fallback=document.querySelector(".seoul-kakao-frame");
+  let sdkMap=null,sdkBounds=null,sdkStarted=false;
+  const positions=new Map(),overlays=new Map();
+  function syncSdk(code){
+   if(!sdkMap)return;
+   for(const [k,overlay] of overlays)overlay.getContent().classList.toggle("selected",k===code);
+   if(positions.has(code)){sdkMap.setLevel(5);sdkMap.panTo(positions.get(code));}
+   else if(!code&&positions.size)sdkMap.setBounds(sdkBounds);
+  }
+  function startSdk(){
+   const key=sdkPanel?.dataset.kakaoKey;
+   if(!key||sdkStarted||document.querySelector("#seoul-branches")?.hidden)return;
+   sdkStarted=true;
+   const script=document.createElement("script");
+   script.src="https://dapi.kakao.com/v2/maps/sdk.js?appkey="+encodeURIComponent(key)+"&autoload=false&libraries=services";
+   script.onerror=()=>{sdkPanel.hidden=true;fallback.hidden=false;};
+   script.onload=()=>{if(!window.kakao?.maps)return;window.kakao.maps.load(()=>{
+    try{
+     const K=window.kakao.maps;sdkPanel.hidden=false;
+     sdkMap=new K.Map(sdkPanel,{center:new K.LatLng(37.5665,126.978),level:8});
+     sdkBounds=new K.LatLngBounds();const geocoder=new K.services.Geocoder();
+     let remaining=Object.keys(exampleAddresses).length;
+     for(const [code,address] of Object.entries(exampleAddresses)){
+      geocoder.addressSearch(address,(results,status)=>{
+       if(status===K.services.Status.OK&&results.length){
+        const pos=new K.LatLng(Number(results[0].y),Number(results[0].x));positions.set(code,pos);sdkBounds.extend(pos);
+        const marker=document.createElement("button");marker.type="button";marker.className="hansang-map-pin";marker.textContent="H";marker.title=(en?"Demo location: ":"예시 지점: ")+address;marker.setAttribute("aria-label",marker.title);marker.addEventListener("click",()=>choose(code));
+        const ov=new K.CustomOverlay({map:sdkMap,position:pos,content:marker,yAnchor:1,clickable:true});overlays.set(code,ov);
+       }
+       remaining--;if(remaining===0){if(!positions.size){sdkPanel.hidden=true;fallback.hidden=false;return;}fallback.hidden=true;sdkMap.relayout();syncSdk(select.value);}
+      });
+     }
+    }catch{sdkPanel.hidden=true;fallback.hidden=false;}
+   });};
+   document.head.append(script);
+  }
+  window.addEventListener("hashchange",()=>{startSdk();if(sdkMap&&!document.querySelector("#seoul-branches")?.hidden)requestAnimationFrame(()=>sdkMap.relayout());});
+  startSdk();
+
  function choose(code){
   if(![...select.options].some(o=>o.value===code))return;select.value=code;const opt=select.selectedOptions[0];if(!opt)return;
   paths.forEach(p=>{p.classList.toggle("selected",p.dataset.district===code);p.setAttribute("aria-pressed",String(p.dataset.district===code));});
   branchButtons.forEach(b=>{const selected=b.dataset.branchCode===code;b.classList.toggle("selected",selected);b.setAttribute("aria-pressed",String(selected));});
   const ko=opt.dataset.ko,local=en?opt.dataset.en:ko;
   name.textContent=code?(en?"Hansang "+local+" · planned":"한상 "+local.replace(/구$/u,"")+"지점 (예정)"):(en?"Four planned Hansang locations":"서울 한상 지점 4곳 (예정)");
-  status.textContent=code?(en?"Actual branch address not confirmed.":"실제 지점 주소는 아직 확정되지 않았습니다."):(en?"Choose a district.":"지역을 선택해 주세요.");
-  kakao.href="https://map.kakao.com/link/search/"+encodeURIComponent(code?"서울 "+ko:"서울특별시");
+  status.textContent=code?(en?"Sample reference address: "+exampleAddresses[code]+" (not an actual store).":"예시 주소: "+exampleAddresses[code]+" (실제 매장 아님)"):(en?"Choose a district.":"지역을 선택해 주세요.");
+  kakao.href="https://map.kakao.com/link/search/"+encodeURIComponent(code?exampleAddresses[code]:"서울특별시");syncSdk(code);
   const large=document.querySelector("#seoul-kakao-large");if(large)large.href=kakao.href;
+   const selectedNote=document.querySelector("#seoul-map-selection");if(selectedNote)selectedNote.textContent=code?(en?"Selected: Seoul · "+local+". Open Kakao Map to see this area.":"선택 지역: 서울 "+ko+" · 카카오맵에서 지역 보기를 눌러 확인하세요."):(en?"Seoul overview":"서울 전체 지도");
   if(regionNote){regionNote.hidden=!code;regionNote.textContent=code?(en?"Selected area (preview): ":"선택 지역 (미리보기): ")+local:"";}
  }
  for(const p of paths){p.addEventListener("click",()=>choose(p.dataset.district));p.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(p.dataset.district);}});}

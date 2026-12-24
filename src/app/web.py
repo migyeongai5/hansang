@@ -60,6 +60,59 @@ MEALS = (
     ("perilla-soup", "버섯 들깨탕 키트", 999, 2, 20, "버섯을 넣고 들깨로 고소하게 끓이는 국물 요리."),
     ("fishcake-soup", "어묵탕", 899, 2, 15, "어묵과 무를 넣어 끓이는 맑은 국물 요리."),
 )
+
+# Synthetic data for the assignment demo only; separate from real orders.
+DEMO_GROUPS = [
+    ("10", "10대", "Teens", 12, ("tofu", "chicken", "bibi")),
+    ("20", "20대", "20s", 24, ("chicken", "tofu", "bibi")),
+    ("30", "30대", "30s", 21, ("bibi", "chicken", "salmon")),
+    ("40", "40대", "40s", 18, ("salmon", "bibi", "sundubu")),
+    ("50", "50대", "50s", 15, ("abalone", "salmon", "perilla")),
+    ("60", "60대 이상", "60+", 10, ("perilla", "abalone", "porridge")),
+]
+DEMO_NAMES = {
+    "tofu": ("유부채소 김밥", "Tofu vegetable gimbap"),
+    "chicken": ("닭가슴살 채소덮밥", "Chicken vegetable rice bowl"),
+    "bibi": ("나물 비빔밥", "Vegetable bibimbap"),
+    "salmon": ("연어구이 현미밥", "Grilled salmon brown rice"),
+    "sundubu": ("순두부찌개", "Soft tofu stew"),
+    "abalone": ("전복 버섯 영양밥", "Abalone mushroom rice"),
+    "perilla": ("버섯 들깨탕", "Mushroom perilla soup"),
+    "porridge": ("단호박죽", "Pumpkin porridge"),
+}
+
+def demo_orders(locale="ko"):
+    rows=[]
+    for age, ko, en, count, choices in DEMO_GROUPS:
+        for index in range(count):
+            n=len(rows)+1
+            sku=choices[(0,1,0,2,0,1,0,1,2,0)[index % 10]]
+            qty=n % 3 + 1
+            date=f"2026-12-{(n-1)%23+1:02d}"
+            rows.append({"id":f"DEMO-{n:03d}","customer":f"SAMPLE-{(n-1)%30+1:03d}",
+                         "age_group":age,"age_label":en if locale=="en" else ko,
+                         "menu_id":sku,"name":DEMO_NAMES[sku][locale=="en"],"created_at":date,
+                         "quantity":qty,"total_price_krw":qty*10000,"status":"TEST_REQUESTED"})
+    return rows
+
+
+def sample_popularity_chart():
+    from collections import Counter
+    rows=demo_orders()
+    def bi(ko,en):
+        return f'<span class="coverage-ko">{escape(ko)}</span><span class="coverage-en">{escape(en)}</span>'
+    def ranks(counts, limit):
+        ranked=counts.most_common(limit)
+        return "".join(f'<li class="popularity-rank-row"><span class="popularity-rank-number rank-{i}">{i}</span><div class="popularity-rank-label"><strong>{bi(*DEMO_NAMES[sku])}</strong><div class="popularity-track" aria-hidden="true"><i class="rank-color-{i}" style="width:{n/ranked[0][1]*100:.1f}%"></i></div></div><b>{n}{bi("건"," orders")}</b></li>' for i,(sku,n) in enumerate(ranked,1))
+    groups=[]
+    for age,ko,en,count,_ in DEMO_GROUPS:
+        counts=Counter(r["menu_id"] for r in rows if r["age_group"]==age)
+        groups.append(f'<article class="popularity-age-card"><div class="popularity-card-head"><h3>{bi(ko,en)}</h3><span class="popularity-top-label">{count}{bi("건"," orders")}</span></div><ol class="popularity-list">{ranks(counts,3)}</ol></article>')
+    overall=Counter(r["menu_id"] for r in rows)
+    return (f'<section id="age-popularity" class="home-discovery age-chart-section" data-store-view="meal-plan" aria-labelledby="age-chart-title"><div class="discovery-heading"><p class="section-kicker">HANSANG POPULAR MENU</p><h2 id="age-chart-title">{bi("연령대별 인기 메뉴","Most popular meals by age")} <span class="chart-example">{bi("MOCK 100건","100 mock orders")}</span></h2><p>{bi("가상 주문 100건을 집계한 연령대별 TOP 3와 전체 순위입니다. 실제 판매 기록이 아닙니다.","Rankings calculated from 100 fictional orders, not real sales.")}</p></div>'
+            f'<div class="popularity-age-grid">{"".join(groups)}</div><article class="popularity-overall"><div class="popularity-card-head"><h3>{bi("전체 인기 메뉴 TOP 5","Overall top 5")}</h3><span class="chart-example">{bi("예시 주문 건수","Mock order count")}</span></div><ol class="popularity-list">{ranks(overall,5)}</ol></article><a class="button chart-plan-link" href="#meal-plan">{bi("나만의 밀키트 구성하기 →","Build your own meal kit →")}</a></section>')
+
+
 NAVIGATION = (
     ("/workspace", "홈"),
     ("/chat", "AI 채팅"),
@@ -145,6 +198,8 @@ def storefront(lang: str = "ko"):
         en_selected=" selected" if locale == "en" else "",
         cards="".join(cards),
         feature_cards="".join(feature_cards),
+        popularity_chart=sample_popularity_chart(),
+        kakao_map_js_key=escape(os.getenv("KAKAO_MAP_JS_KEY","").strip(),quote=True),
     ))
 
 
@@ -672,7 +727,9 @@ def account_page(request: Request, lang: str = "ko"):
             orders = "Sample orders" if en else "예시 주문"
             demo_link = "Sign in as real administrator" if en else "실제 관리자 로그인"
             reset = "Reset demo data" if en else "예시 데이터 초기화"
-            content = f'<div id="admin-dashboard" data-mode="demo"><div class="admin-metrics"><section class="cart-box"><small>{demo_label}</small><strong>5</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong>1</strong></section></div><p class="demo-note">{"Use only fictional data. Saved in this browser tab." if en else "실제 개인정보는 입력하지 마세요. 예시 정보만 이 브라우저 탭에 저장합니다."}</p><p><button class="add" type="button" id="admin-demo-reset">{reset}</button> <a class="order-button" href="/login?lang={locale}&amp;next=/admin">{demo_link}</a></p><div class="admin-panels" id="admin-panels"></div></div>'
+            sample_orders = demo_orders(locale)
+            sample_json = escape(json.dumps(sample_orders, ensure_ascii=False), quote=True)
+            content = f'<div id="admin-dashboard" data-mode="demo" data-demo-orders="{sample_json}"><div class="admin-metrics"><section class="cart-box"><small>{demo_label}</small><strong>30</strong></section><section class="cart-box"><small>{products}</small><strong id="admin-item-count">—</strong></section><section class="cart-box"><small>{posts}</small><strong id="admin-board-count">—</strong></section><section class="cart-box"><small>{orders}</small><strong>{len(sample_orders)}</strong></section></div><p class="demo-note">{"Use only fictional data. Saved in this browser tab." if en else "실제 개인정보는 입력하지 마세요. 예시 정보만 이 브라우저 탭에 저장합니다."}</p><p><button class="add" type="button" id="admin-demo-reset">{reset}</button> <a class="order-button" href="/login?lang={locale}&amp;next=/admin">{demo_link}</a></p><div class="admin-panels" id="admin-panels"></div></div>'
         else:
             notice = "Manage Hansang test data. No real payment or delivery." if en else "한상 관리자 전용 화면입니다. 실제 결제·배송은 연결하지 않았습니다."
             if cloud_enabled():
