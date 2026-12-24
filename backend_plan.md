@@ -31,7 +31,7 @@ FastAPI (인증 · 상품 · 식단 · 주문)
 | hansang_profiles | Auth 연동 회원 프로필·권한·취향·장바구니 |
 | hansang_orders | 테스트 주문, 선택 메뉴 JSON·수량·금액 |
 
-로컬 테스트는 SQLite도 지원한다. SQL은 신규 설치용 핵심 스키마, 선택적 레거시, 24종 초기 상품, 기존 할인 마이그레이션으로 분리했다. 현재 운영 DB에는 재실행하지 않는다. [스키마](sql/schema.sql) · [SQL 실행 안내](sql/README.md)
+로컬 테스트는 SQLite도 지원한다. [스키마](sql/schema.sql)
 
 ## 4. 주요 API
 
