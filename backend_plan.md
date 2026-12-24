@@ -1,46 +1,60 @@
-# 한상(HANSANG) 백엔드 기획서
+# 한상(HANSANG) 백엔드 계획서
 
 > 2026-12-24 기준
 
 ## 1. 목표 및 기술
-회원·상품·게시판·식단·주문 데이터를 관리하고 프론트엔드와 REST API로 연결한다.
-- Python 3.12, FastAPI, Uvicorn, Pydantic
-- Supabase(PostgreSQL/Auth), 로컬 테스트용 SQLite
-- GitHub, Render, Swagger UI, unittest
 
-## 2. 데이터베이스
+식단 추천, 상품·회원·장바구니·주문을 REST API로 연결한다.
+Python 3.12 · FastAPI · Pydantic · Uvicorn · Supabase · OpenAI · GitHub · Render
+
+## 2. 시스템 흐름
+
+```text
+고객 / 관리자
+     ↓
+HTML · CSS · JavaScript
+     ↓ REST API
+FastAPI (인증 · 상품 · 식단 · 주문)
+     ├── Supabase (Auth · PostgreSQL)
+     └── OpenAI (홈 식단 상담)
+
+브라우저 ── Kakao Maps JavaScript SDK
+```
+
+## 3. 주요 데이터베이스
+
 | 테이블 | 역할 |
 |---|---|
-| item | 상품·가격·규격(spec) |
-| board | 공지·후기·레시피(category) |
-| aichat | 대화 데이터 구조 |
-| hansang_profiles | 회원 프로필·권한 및 고객 설정 |
-| hansang_orders | 테스트 주문 내역 |
+| item | 밀키트 상품·가격·규격(spec), 떡국 3종 |
+| board | 공지·후기·레시피 |
+| aichat | 대화 데이터 구조 (홈 AI 상담은 저장하지 않음) |
+| hansang_profiles | Auth 연동 회원 프로필·권한·취향·장바구니 |
+| hansang_orders | 테스트 주문, 선택 메뉴 JSON·수량·금액 |
 
-## 3. 주요 API
+로컬 테스트는 SQLite도 지원한다. [스키마](sql/schema.sql)
+
+## 4. 주요 API
+
 | 경로 | 기능 |
 |---|---|
-| /item/getall | 상품 조회 |
-| /item/meal-plan/catalog | 밀키트 식단 조회 |
-| /item/meal-plan/preview | 식단·가격 계산 |
-| /item/meal-plan/support | 기본 상담·메뉴 안내 |
-| /aichat/home | OpenAI 상담 및 메뉴 추천 |
-| /board/getall | 게시판 조회 |
-| /account/signup, /account/login | 회원가입·로그인 |
-| /account/cart, /account/orders | 장바구니·주문 |
-| /account/admin/orders | 관리자 주문 조회 |
+| GET /item/meal-plan/catalog | 밀키트 상품 조회 |
+| POST /item/meal-plan/preview | 식단 및 가격 재계산 |
+| POST /aichat/home | GPT-4.1-mini 상담 및 메뉴 추천 |
+| GET /board/getall | 게시판 조회 |
+| POST /account/signup, /account/login | 회원가입·인증 |
+| GET/POST /account/cart | 장바구니 조회·저장 |
+| POST /account/checkout-preview | 주문 전 금액 검증 |
+| GET/POST /account/orders | 주문 조회·테스트 주문 |
+| GET /account/admin/orders | 관리자 주문 조회 |
+| /item/create, /modify, /delete 및 게시판 CRUD | 관리자 상품·게시글 관리 |
 
-## 4. 처리 및 보안
-- 상품·게시글 등록, 수정, 삭제는 실제 관리자만 가능
-- 주문 금액은 서버에서 재계산: 개당 10,000원, 새해한상 특가 3종 10% 할인(9,000원), 그 외 할인 없음, 배송비 0원
-- Supabase Auth, 관리자 권한 검사 및 RLS 적용
-- 과제용 관리자 체험은 가상 데이터만 사용하며 실제 DB를 수정하지 않음
-- API 키 및 DB 비밀 키는 서버 환경변수로 관리
-- 홈 LLM: 프로세스당 24시간 60회, 분당 접속자 6회, 동시 2회, 대화 미저장. 재시작 시 한도 초기화.
+## 5. 가격·보안 및 검증
 
-## 5. 검증 및 향후 계획
-- 자동 테스트 26건 통과(2026-12-24 기준)
-- Supabase 식단 조회 및 테스트 주문 저장 확인
-- 실제 결제, 배송 API 및 운영 정책은 향후 연동
+- 서버에서 정가 10,000원, 기존 새해 특가 3종 9,000원, 무료배송을 계산하며 떡국 3종 세트 30,000원을 검증
+- Supabase Auth·RLS·관리자 권한 검사, 비로그인 관리자 체험은 가상 데이터만 사용
+- OpenAI 및 Supabase 비밀 키는 서버 환경변수로 관리 (Git 미등록)
+- 홈 AI 상담: 프로세스당 24시간 60회, 접속자당 분당 6회, 동시 2회 제한, 대화 미저장
+- 자동 테스트 28건 통과, Supabase 상품 및 Render 배포 확인
+- 실제 결제·배송 API는 향후 연동
 
-- 떡국 3종은 Supabase item 카탈로그에 등록하며 세트 가격은 개별 3개 합계로 서버에서 검증합니다.
+[README](README.md) · [프론트엔드 계획서](frontend_plan.md)
