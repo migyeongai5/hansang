@@ -2,7 +2,7 @@
 
 > 당신의 한 끼는 소중합니다. | 1인 밀키트 전문 서비스
 
-혼자 식사하는 고객을 위한 맞춤 식단 추천·밀키트 쇼핑 웹 애플리케이션입니다. 한상봇 검색창에서 원하는 메뉴를 질문하고, 일주일 식단을 직접 구성해 주문을 체험할 수 있습니다.
+혼자 식사하는 고객을 위한 맞춤 식단 추천·밀키트 쇼핑 웹 애플리케이션입니다. 매일 무엇을 먹을지 고민하는 1인 가구를 대상으로, 식단 추천부터 메뉴 선택·장바구니·주문까지 하나의 화면 흐름으로 연결하는 것이 프로젝트 목표입니다.
 
 - [배포 사이트](https://hansang.onrender.com/) · [관리자 체험](https://hansang.onrender.com/admin?demo=1)
 - 개발 기준: 2026-12-24 | 과제용 MVP
@@ -13,12 +13,25 @@
 
 ## 주요 기능
 
-- 한복 한상봇과 홈 검색창에서 OpenAI(GPT-4.1-mini) 식단 상담
-- 일주일 식단(아침·점심·저녁), 월~일 대표 메뉴, 선택 상품 장바구니·테스트 주문
-- 새해 특가 3종 10% 할인(각 9,000원), 일반 밀키트 1개 10,000원, 무료배송
-- 떡국 3종(소고기·사골·매생이 굴) 각 10,000원, 3종 세트 30,000원
-- 카카오맵 서울 4개 예시 지점, 회원가입·로그인·마이페이지·게시판
-- 가상 주문 100건 기반 인기 메뉴·연령별 TOP 3 및 관리자 구매순위 그래프, 상품·게시글 CRUD
+| 기능 | 구현 내용 |
+|---|---|
+| AI 식단 상담 | 홈 검색창에 원하는 메뉴나 식단을 입력하면 OpenAI GPT-4.1-mini가 카탈로그 기반으로 추천합니다. 팝업 없이 답변과 추천 메뉴를 표시합니다. |
+| 일주일 식단 | 월~일 아침·점심·저녁 식단을 확인하고 원하는 메뉴만 선택하거나 교체합니다. PC·모바일 반응형 화면을 지원합니다. |
+| 밀키트 쇼핑 | 개별 밀키트와 떡국 3종 세트를 선택하고 장바구니에서 수량·최종 금액을 확인합니다. |
+| 지점 찾기 | 강남·강서·강북·강동 4개 예시 지점과 카카오맵을 연결해 선택 지점의 위치를 표시합니다. |
+| 회원·게시판 | 회원가입, 로그인, 마이페이지, 식단 취향, 테스트 주문 내역, 공지·후기·레시피를 제공합니다. |
+| 인기 메뉴·관리자 | 가상 주문 100건으로 전체 TOP 5·연령대별 TOP 3을 시각화합니다. 관리자 상품·게시글 등록·조회·수정·삭제(CRUD)와 주문 조회를 구현했습니다. |
+
+### 고객 이용 흐름
+
+홈 검색창 또는 월~일 메뉴 → 메뉴 추천 → 식단 선택·교체 → 장바구니 → 로그인 및 주문 전 금액 확인 → 테스트 주문 내역 저장
+
+### 상품 및 가격 정책
+
+- 일반 밀키트: 1인분 10,000원 / 기존 새해 특가 3종: 각 9,000원(10% 할인)
+- 소고기·사골·매생이 굴 떡국: 각 10,000원 / 3종 세트 30,000원
+- 전 상품 무료배송 정책. 주문 시 서버에서 선택한 상품만 합산하고 할인 여부를 재검증합니다.
+- 예: 특가 2개 + 일반 1개 = 28,000원, 배송비 0원
 
 ## 기술 스택 및 구조
 
@@ -40,6 +53,31 @@ src/test/   자동 테스트
 sql/        DB 스키마
 ```
 
+## 시스템 구조
+
+브라우저(HTML·CSS·JavaScript) → FastAPI → Supabase(PostgreSQL/Auth)
+
+FastAPI는 OpenAI API를 호출하여 식단을 추천하고, 브라우저는 Kakao Maps JavaScript SDK로 지도 위치를 표시합니다.
+
+| 주요 데이터 | 저장 내용 |
+|---|---|
+| item | 상품명, 가격, 메뉴 규격(spec), 판매 상태 |
+| board | 공지, 후기, 레시피 |
+| hansang_profiles | 회원 정보, 권한, 취향, 장바구니 |
+| hansang_orders | 선택 메뉴, 주문 수량, 주문 금액, 테스트 주문 상태 |
+
+### 주요 REST API
+
+| 메서드·경로 | 역할 |
+|---|---|
+| GET /item/meal-plan/catalog | 상품 카탈로그 조회 |
+| POST /item/meal-plan/preview | 주간 식단 및 가격 계산 |
+| POST /aichat/home | AI 식단 상담 |
+| GET/POST /account/cart | 로그인 회원 장바구니 조회·저장 |
+| POST /account/checkout-preview | 주문 전 금액 검증 |
+| GET/POST /account/orders | 테스트 주문 조회·등록 |
+| GET /account/admin/orders | 관리자 주문 조회 |
+
 ## 로컬 실행 (Windows)
 
 ```powershell
@@ -49,10 +87,23 @@ py -3.12 -m venv .venv
 ```
 
 - 홈: http://127.0.0.1:8015/ · Swagger: http://127.0.0.1:8015/docs
-- `.env.example`을 참고해 `.env` 및 Render 환경변수 설정. 비밀 키는 GitHub에 올리지 않습니다.
+- `.env.example`을 참고해 `.env` 및 Render 환경변수를 설정합니다.
+  - OpenAI: `OPENAI_API_KEY`, `OPENAI_MODEL`
+  - Supabase: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLISHABLE_KEY`
+  - DB 연동: `HANSANG_DB_CATALOG_ENABLED`, `HANSANG_CLOUD_ENABLED`
+  - 카카오맵: `KAKAO_MAP_JS_KEY` (로컬·Render 도메인과 함께 등록)
+- 비밀 키는 서버 환경변수로만 관리하며 GitHub에 올리지 않습니다.
 - Render 시작 명령: `python -m uvicorn src.app.main:app --host 0.0.0.0 --port $PORT`
 
 ## 검증 및 운영 범위
+
+```powershell
+$env:HANSANG_CLOUD_ENABLED='false'
+$env:HANSANG_DB_CATALOG_ENABLED='false'
+.\.venv\Scripts\python.exe -B -m unittest src.test.test_crud -q
+```
+
+로컬 테스트는 외부 서비스 없이 실행되며 상품 가격, 할인, 메뉴 선택, 주문 금액, 접근 권한을 확인합니다.
 
 - 자동 테스트 28건 통과 (2026-12-24)
 - Supabase 카탈로그와 가격 계산, 떡국 세트 담기, Render 배포 검증
