@@ -872,17 +872,18 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     const prev=makeButton("‹",label[0],"hero-weekly-arrow"),next=makeButton("›",label[1],"hero-weekly-arrow");
     const pause=makeButton("Ⅱ",label[2],"hero-weekly-pause");
     const dots=element("div",undefined,"hero-weekly-days");
-    const buttons=days.map((d,i)=>{const b=makeButton(d,en?entries[i].querySelector("strong").textContent:d+"요일","hero-weekly-day");b.addEventListener("click",()=>{show(i);schedule();});dots.append(b);return b;});
+    const buttons=days.map((d,i)=>{const b=makeButton(d,en?entries[i].querySelector("strong").textContent:d+"요일","hero-weekly-day");b.addEventListener("click",()=>{show(i);paused=true;schedule();});dots.append(b);return b;});
     const home=document.querySelector("#home");
     let strip=document.querySelector("#home-weekly-strip");
     if(!strip&&home){strip=element("section",undefined,"home-weekly-strip");strip.id="home-weekly-strip";home.append(strip);}
     const photoButtons=days.map((d,i)=>{
       const b=makeButton("",en?entries[i].querySelector("strong").textContent+" meal kit shopping":d+"요일 밀키트 담기","home-weekly-tile");
       const thumb=mealThumbs[i];thumb.classList.remove("weekly-visual");thumb.classList.add("home-weekly-thumb");
-      b.append(thumb,element("strong",d),element("small",en?"Shop ›":"담기 ›","home-weekly-shop-label"));
+      const name=entries[i].dataset.menuName;
+      b.append(thumb,element("strong",d),element("small",en?"Shop ›":"담기 ›","home-weekly-shop-label"),element("span",name,"home-weekly-menu-name"));
       b.addEventListener("click",()=>{show(i);location.hash="meal-plan";schedule();});return b;
     });
-    if(strip){const heading=element("h2",en?"Weekly menu":"일주일 메뉴","home-weekly-strip-title");heading.append(element("span",en?"Select a day to shop":"요일을 눌러 밀키트 담기","home-weekly-strip-hint"));const grid=element("div",undefined,"home-weekly-strip-grid");grid.append(...photoButtons);strip.replaceChildren(heading,grid);}
+    if(strip){const heading=element("h2",en?"Weekly menu":"일주일 메뉴","home-weekly-strip-title");heading.append(element("span",en?"Select a day to shop":"요일을 눌러 밀키트 담기","home-weekly-strip-hint"));const grid=element("div",undefined,"home-weekly-strip-grid");grid.tabIndex=0;grid.setAttribute("aria-label",en?"Weekly lunch menu":"요일별 대표 점심 메뉴");grid.append(...photoButtons);strip.replaceChildren(heading,grid);}
     function show(n){
       index=(n+entries.length)%entries.length;
       entries.forEach((card,i)=>{card.hidden=i!==index;});
@@ -906,7 +907,7 @@ if (homePhoneSection && "IntersectionObserver" in window) {
     controls.replaceChildren(prev,dots,next,pause);
     controls.hidden=false;show(0);schedule();
   }
-  async function weekly(){try {const week=await request("preview",{days:7,meals_per_day:3,lang:en?"en":"ko"});const track=document.createElement("div");const labels=en?["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]:["월요일","화요일","수요일","목요일","금요일","토요일","일요일"];for(let day=1;day<=7;day++){const group=week.meals.filter(m=>m.day===day);const a=element("a",undefined,"feature-meal");a.href="#meal-plan";const pic=visual(group[1]);pic.classList.add("weekly-visual");const text=element("div",undefined,"feature-meal-copy");text.append(element("strong",labels[day-1]));for(const m of group)text.append(element("span",m.slot_label+" · "+m.name));a.append(pic,text);track.append(a);}renderHomeWeek(track);}catch{const slides=$("hero-weekly-slides");if(slides)slides.textContent=words.error;}}
+  async function weekly(){try {const week=await request("preview",{days:7,meals_per_day:3,lang:en?"en":"ko"});const track=document.createElement("div");const labels=en?["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]:["월요일","화요일","수요일","목요일","금요일","토요일","일요일"];for(let day=1;day<=7;day++){const group=week.meals.filter(m=>m.day===day);const a=element("a",undefined,"feature-meal");a.href="#meal-plan";a.dataset.menuName=group[1].name.split("·")[0].trim();const pic=visual(group[1]);pic.classList.add("weekly-visual");const text=element("div",undefined,"feature-meal-copy");text.append(element("strong",labels[day-1]));for(const m of group){const row=element("span",undefined,"weekly-meal-row");row.append(element("small",m.slot_label,"weekly-meal-slot"),element("b",m.name,"weekly-meal-name"));text.append(row);}a.append(pic,text);track.append(a);}renderHomeWeek(track);}catch{const slides=$("hero-weekly-slides");if(slides)slides.textContent=words.error;}}
   async function request(path, data) {
     const response=await fetch("/item/meal-plan/"+path,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)});
     if(!response.ok)throw new Error("Plan unavailable");
@@ -1184,12 +1185,11 @@ if (homePhoneSection && "IntersectionObserver" in window) {
   showPage();
 })();
 
-// Apply the cutlery hat mark to each mascot, preserving the original character art.
+// Preserve the hanbok mascot art and its existing layout frame.
 for(const img of document.querySelectorAll('img[src*="hansang-table-robot.png"]')){
   if(img.parentElement.classList.contains('hansang-mascot-frame'))continue;
   const frame=document.createElement('i');frame.className='hansang-mascot-frame';img.before(frame);frame.append(img);
-  const badge=document.createElementNS('http://www.w3.org/2000/svg','svg');badge.setAttribute('class','hansang-mascot-badge');badge.setAttribute('viewBox','0 0 106 54');badge.setAttribute('aria-hidden','true');badge.setAttribute('focusable','false');
-  badge.innerHTML='<rect x="1" y="1" width="104" height="52" rx="20" fill="#F7ECD6"/><g stroke-linecap="round" stroke-linejoin="round"><ellipse cx="38" cy="16" rx="8" ry="11" fill="#B89460" stroke="#8A6742" stroke-width="1.8"/><path d="M38 27v20" stroke="#96754B" stroke-width="4.5"/><path d="M61 6v42M70 6v42" stroke="#77533C" stroke-width="4"/></g>';frame.append(badge);
+
 }
 
 // Individual color letters are kept as readable text in the wordmark.
