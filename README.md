@@ -94,6 +94,20 @@ FastAPI는 OpenAI API를 호출하여 식단을 추천하고, 브라우저는 Ka
 - 테이블 생성, 회원·주문 연결, 주문 금액 검증, RLS 접근 권한을 정의합니다.
 - 기존 Supabase Auth 및 회원 프로필과 연동합니다. 현재 운영 DB에 재실행할 필요는 없습니다.
 
+### 사용한 SQL 유형
+
+| 유형 | 주요 명령 | 활용 목적 |
+|---|---|---|
+| DDL (데이터 정의어) | `CREATE TABLE`, `ALTER TABLE`, `CREATE INDEX` | 테이블·컬럼 생성 및 주문 조회 인덱스 |
+| DQL (데이터 조회어) | `SELECT` | 상품·게시글·회원·주문 조회 |
+| DML (데이터 조작어) | `INSERT`, `UPDATE`, `DELETE` | 상품·게시글 CRUD, 회원 정보·장바구니·테스트 주문 저장 |
+| DCL (데이터 제어어) | `GRANT`, `REVOKE` | 회원과 서버의 접근 권한 제어 |
+| TCL (트랜잭션 제어어) | `BEGIN`, `COMMIT` | 관련 DB 변경을 한 단위로 적용 |
+
+- `PRIMARY KEY`, `REFERENCES`, `CHECK`: 회원·주문 관계와 가격·데이터 무결성 검증
+- `JSONB`: 상품 규격, 식단 취향, 장바구니, 선택 메뉴 저장
+- 데이터 조회 및 CRUD는 Python의 Supabase SDK를 통해 수행합니다. SQL 파일은 DB 구조 및 권한을 정의합니다.
+
 ### 주요 REST API
 
 | 메서드·경로 | 역할 |
