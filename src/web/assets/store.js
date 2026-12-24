@@ -1326,3 +1326,8 @@ for(const link of document.querySelectorAll('[data-store-nav="phone-assistant"],
 })();
 
 
+
+// Allow keyboard users to scroll the same compact ranking rows.
+for(const row of document.querySelectorAll("#age-popularity .popularity-overall .popularity-list,#age-popularity .popularity-age-grid")){
+  row.tabIndex=0;
+}

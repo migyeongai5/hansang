@@ -247,7 +247,7 @@ document.querySelectorAll(".guest-entry").forEach(el=>el.remove());
   controls.append(submit,btn(tr("취소","Cancel"),"add",()=>{form.hidden=true;editingId=null;}));form.append(controls);
   const list=el("div",undefined,"admin-list");let editingId=null,busy=false;
   const refresh=btn(tr("새로고침","Refresh"),"add",load);
-  const add=btn(tr("새 "+singular+" 등록","Add "+singular),"order-button",()=>openEditor(null));
+  const add=btn(tr("새 "+singular+" 등록","Add "+singular),item?"order-button admin-add-product":"order-button",()=>openEditor(null));
   header.append(refresh,add);box.append(header,note,status,form,list);panels.append(box);
   function openEditor(row){
    editingId=row?String(row.id):null;

@@ -1354,3 +1354,46 @@ body[data-active-store-view]:not([data-active-store-view="home"]) #open-helper{d
 .home-ai-note{display:block;margin:8px 0 0;color:#52735d;font-size:.74rem;text-align:left}.home-ai-model{display:block;color:#48694e;font-size:.72rem;font-weight:700;margin-bottom:5px}
 
 #home #open-helper{position:static;cursor:default;pointer-events:none;box-shadow:none;transform:none}#home #open-helper img,#home #open-helper .hansang-mascot-frame{animation:none!important;transform:none!important}
+
+/* The popularity chart keeps the same horizontal card order at every viewport.
+   On narrower screens only each row scrolls; the page itself never widens. */
+#age-popularity:not([hidden]){display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0}
+#age-popularity .popularity-overall{margin:0;min-width:0}
+#age-popularity .popularity-overall .popularity-list,
+#age-popularity .popularity-age-grid{display:grid;gap:8px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#a9c2a6 transparent;padding:3px 2px 7px;min-width:0;margin:0}
+#age-popularity .popularity-overall .popularity-list{grid-template-columns:repeat(5,minmax(152px,1fr))}
+#age-popularity .popularity-age-grid{grid-template-columns:repeat(6,minmax(150px,1fr))}
+#age-popularity .popularity-overall .popularity-picture-row,#age-popularity .popularity-age-card{scroll-snap-align:start;min-width:0}
+#age-popularity .popularity-overall .popularity-picture-row{padding:3px 2px}
+#age-popularity .popularity-card-head h3{font-size:.92rem}
+#age-popularity .popularity-rank-label strong{font-size:.76rem;overflow-wrap:anywhere;word-break:keep-all}
+#age-popularity .popularity-picture-row b{font-size:.72rem}
+#age-popularity .popularity-age-card{padding:8px}
+#age-popularity .popularity-overall .popularity-list:focus-visible,#age-popularity .popularity-age-grid:focus-visible{outline:2px solid #377d50;outline-offset:2px}
+@media(max-width:1000px){
+  #age-popularity .discovery-heading::after{content:"좌우로 밀어 보기 →";font-size:.72rem;color:#52735d;font-weight:700}
+  html[lang="en"] #age-popularity .discovery-heading::after{content:"Swipe to see more →"}
+}
+@media(max-width:480px){
+  #age-popularity .popularity-overall .popularity-list{grid-template-columns:repeat(5,minmax(152px,1fr))}
+  #age-popularity .popularity-age-grid{grid-template-columns:repeat(6,minmax(150px,1fr))}
+  #age-popularity .popularity-rank-label strong{font-size:.76rem}
+}
+
+/* Top three rankings: same age cards on wide and mobile screens, common count scale. */
+#age-popularity .popularity-age-grid{grid-template-columns:repeat(6,minmax(185px,1fr))}
+#age-popularity .popularity-age-card .popularity-rank-number{display:grid}
+#age-popularity .popularity-age-card .popularity-list{gap:9px}
+#age-popularity .popularity-age-card .popularity-rank-label{min-width:0;display:grid;gap:4px}
+#age-popularity .popularity-age-card .popularity-rank-label strong{font-size:.77rem;line-height:1.2}
+#age-popularity .popularity-age-card .popularity-track{height:6px;display:block;margin:0;background:#e5ecdf}
+#age-popularity .popularity-age-card .popularity-picture-row{grid-template-columns:35px minmax(0,1fr) auto;gap:5px;align-items:center}
+#age-popularity .popularity-age-card .popularity-card-head h3{font-size:.84rem;word-break:keep-all}
+#age-popularity .popularity-age-card .popularity-top-label{font-size:.66rem;padding:3px 6px}
+
+/* Admin demo chart is explicitly based on the same 100 fictional orders. */
+#admin-dashboard #age-popularity{width:100%;box-sizing:border-box;margin:4px 0 18px;padding:12px;border:1px solid #d5dfce;border-radius:16px;background:#fffdf8}
+#admin-dashboard #age-popularity .popularity-overall .popularity-rank-label{display:grid;gap:4px}
+#admin-dashboard #age-popularity .popularity-overall .popularity-track{height:6px;display:block}
+
+#admin-dashboard .admin-add-product{background:#b83b32;color:#fff;border-color:#b83b32}#admin-dashboard .admin-add-product:hover,#admin-dashboard .admin-add-product:focus-visible{background:#982d26;border-color:#982d26;color:#fff}
