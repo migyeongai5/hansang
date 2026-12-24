@@ -8,6 +8,8 @@
 
 ## 2. 실제 메인 화면
 
+문서용 화면 캡처 4장은 `screenshots/` 폴더에 모아 관리한다. 실제 웹 화면의 HTML·CSS·JavaScript 및 상품 이미지 자산은 `src/web/`에 유지한다.
+
 ![한상 첫 화면 — SALE 배너, 한복 한상봇, 검색창, 주간 식단 및 월~일 메뉴](screenshots/hansang-home-screen.png)
 
 - 상단: 새해한상 SALE 10% 할인, 특가 메뉴 보기

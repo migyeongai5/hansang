@@ -73,7 +73,8 @@ src/db/     데이터 처리
 src/model/  데이터 모델
 src/web/    HTML·CSS·JS·이미지
 src/test/   자동 테스트
-sql/        DB 스키마
+sql/        schema.sql (DB 스키마)
+screenshots/ 문서용 화면 캡처 4장
 ```
 
 ## 시스템 구조
@@ -84,10 +85,115 @@ FastAPI는 OpenAI API를 호출하여 식단을 추천하고, 브라우저는 Ka
 
 | 주요 데이터 | 저장 내용 |
 |---|---|
+| aichat | 기존 AI 기록 API (홈 검색 상담은 저장하지 않음) |
 | item | 상품명, 가격, 메뉴 규격(spec), 판매 상태 |
 | board | 공지, 후기, 레시피 |
 | hansang_profiles | 회원 정보, 권한, 취향, 장바구니 |
 | hansang_orders | 선택 메뉴, 주문 수량, 주문 금액, 테스트 주문 상태 |
+
+### 사용한 SQL문
+
+Supabase의 PostgreSQL에서 사용하는 SQL을 현재 기능 기준으로 정리했다.
+
+| SQL 명령 | 사용 목적 |
+|---|---|
+| CREATE TABLE | AI 기록, 게시판, 상품, 도매 문의, 테스트 주문 구조 생성 |
+| ALTER TABLE · ADD COLUMN | 기존 회원 프로필에 취향·장바구니 JSON 컬럼 추가 |
+| PRIMARY KEY · REFERENCES | 행 식별 및 회원과 주문 연결 |
+| CHECK | 게시판 분류, 상품 JSON 규격, 주문 수량·가격 검증 |
+| CREATE INDEX | 회원별 최신 주문 조회 |
+| ENABLE ROW LEVEL SECURITY · GRANT · REVOKE | 데이터 접근 권한 설정 |
+| INSERT · ON CONFLICT DO NOTHING | 떡국 밀키트 3종 추가 및 기존 상품 보존 |
+| BEGIN · COMMIT · NOTIFY | 주문 관련 변경을 묶고 API 스키마 갱신 |
+
+현재 주문은 `hansang_orders`에 저장하며 과거 월간 식단 요청 SQL은 제거했다. 도매 문의용 `order`는 별도 API에서 사용하는 구조이다. `hansang_profiles`는 기존 Supabase Auth와 연결되어 있어야 한다.
+
+**운영 DB에는 이미 적용되어 있으므로 아래 SQL을 다시 실행할 필요가 없다.** 현재 파일은 기존 회원 프로필과 설정을 전제로 하는 스키마이며 신규 Supabase 프로젝트의 완전한 설치 스크립트는 아니다.
+
+<details>
+<summary>정리된 SQL 전체 보기 (75줄)</summary>
+
+```sql
+create table if not exists public.aichat (
+    id uuid primary key default gen_random_uuid(),
+    user_id text,
+    question text,
+    answer text,
+    model text,
+    created_at timestamptz default now()
+);
+
+create table if not exists public.board (
+    id text primary key,
+    title text,
+    content text,
+    category text constraint board_category_valid
+        check (category in ('NOTICE', 'REVIEW', 'RECIPE')),
+    created_at timestamptz default now()
+);
+
+create table if not exists public.item (
+    id text primary key,
+    name text,
+    price integer,
+    rate numeric(5, 2),
+    spec jsonb constraint item_spec_is_object
+        check (spec is null or jsonb_typeof(spec) = 'object'),
+    created_at timestamptz default now(),
+    updated_at timestamptz default now()
+);
+
+create table if not exists public."order" (
+    id uuid primary key,
+    order_type text not null default 'WHOLESALE' check (order_type = 'WHOLESALE'),
+    status text not null default 'REQUESTED' check (status in ('REQUESTED', 'CONTACTED', 'CLOSED')),
+    product_id text not null,
+    requested_boxes integer not null check (requested_boxes between 1 and 1000000),
+    destination_country text not null,
+    company_name text not null,
+    business_email text not null,
+    confirmed_at timestamptz not null default now()
+);
+alter table public."order" enable row level security;
+revoke all on table public."order" from anon, authenticated;
+grant insert on table public."order" to service_role;
+
+begin;
+alter table public.hansang_profiles
+    add column if not exists preference_json jsonb,
+    add column if not exists cart_json jsonb;
+create table if not exists public.hansang_orders (
+    id uuid primary key,
+    customer_id uuid not null references public.hansang_profiles(id),
+    quantity integer not null check (quantity between 1 and 21),
+    total_price_krw integer not null,
+    start_date date not null,
+    meals jsonb not null check (jsonb_typeof(meals) = 'array' and jsonb_array_length(meals) = quantity),
+    constraint hansang_orders_total_price_krw_check check (total_price_krw = quantity * 10000 - 1000 * jsonb_array_length(jsonb_path_query_array(meals, '$[*] ? (@.sale_percent == 10 && (@.id == "bibimbap-bowl" || @.id == "chicken-bowl" || @.id == "salmon-rice"))'))),
+    status text not null default 'TEST_REQUESTED' check (status = 'TEST_REQUESTED'),
+    created_at timestamptz not null default now()
+);
+create index if not exists hansang_orders_customer_created_idx on public.hansang_orders(customer_id, created_at desc);
+alter table public.hansang_orders enable row level security;
+revoke all on table public.hansang_orders from anon, authenticated;
+grant select, insert on table public.hansang_orders to service_role;
+alter table public.hansang_profiles enable row level security;
+revoke all on table public.hansang_profiles from anon, authenticated;
+grant select on table public.hansang_profiles to authenticated;
+grant select, insert, update on table public.hansang_profiles to service_role;
+commit;
+notify pgrst, 'reload schema';
+
+insert into public.item (id,name,price,rate,spec) values
+ ('tteokguk-beef','소고기 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Beef rice cake soup meal kit"}'::jsonb),
+ ('tteokguk-sagol','사골 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Beef bone broth rice cake soup meal kit"}'::jsonb),
+ ('tteokguk-oyster','매생이 굴 떡국 밀키트',10000,0,'{"hansang_meal":true,"active":true,"slots":["breakfast","lunch","dinner"],"name_en":"Seaweed and oyster rice cake soup meal kit"}'::jsonb)
+on conflict (id) do nothing;
+```
+
+</details>
+
+[SQL 원본 파일](sql/schema.sql)
 
 ### 주요 REST API
 
