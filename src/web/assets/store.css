@@ -1471,3 +1471,54 @@ main.wrap>.new-year-promo-banner[data-store-view]{width:min(calc(100% - 48px),12
 #meal-plan .new-year-price{font-size:.8rem}
 @media(max-width:760px){main.wrap>.new-year-promo-banner[data-store-view],#new-year-specials:not([hidden]){width:calc(100% - 28px);margin:10px auto}#new-year-specials:not([hidden]){padding:11px}.new-year-special-grid{grid-template-columns:repeat(3,minmax(170px,1fr));overflow-x:auto;padding-bottom:5px;scroll-snap-type:x proximity}.new-year-special-card{grid-template-columns:1fr;scroll-snap-align:start}.new-year-special-card .plan-meal-visual{height:auto;aspect-ratio:3/2}.new-year-banner-link{padding:7px 9px;gap:7px;min-height:48px}.new-year-promo-title{gap:5px;font-size:clamp(.8rem,3.5vw,1.1rem)}.new-year-promo-spark{font-size:1.1em}.new-year-promo-badge{font-size:clamp(1rem,4.3vw,1.3rem);padding:4px 6px}.new-year-promo-caption{display:none}.new-year-banner-link .new-year-promo-cta{font-size:clamp(.65rem,2.8vw,.82rem);padding:6px 8px}}
 @media(max-width:360px){.new-year-promo-spark{display:none}.new-year-banner-link{gap:4px}.new-year-promo-title{gap:4px}.new-year-banner-link .new-year-promo-cta{padding-inline:6px}}
+
+/* First-screen layout: reserve space for the full seven-day shopping strip. */
+@media(min-width:901px){
+  #home.hero-editorial{margin-top:10px}
+  #home.hero-editorial .hero-copy{min-height:0;padding:18px 22px;gap:9px;justify-content:center}
+  #home .hero-weekly-art{padding:10px 16px}
+  #home .hero-weekly{width:min(100%,clamp(360px,calc(150dvh - 750px),590px));max-width:100%}
+  #home .hero-weekly-kicker{font-size:.64rem;margin:0 0 2px}
+  #home .hero-weekly h2{font-size:1.2rem;margin:0 0 6px}
+  #home .hero-weekly-controls{margin-top:6px;gap:4px}
+  #home .hero-weekly-controls button{min-height:29px;padding:2px 5px;font-size:.83rem}
+  #home .home-weekly-strip{padding:8px clamp(12px,2vw,26px) 10px}
+  #home .home-weekly-strip-title{margin:0 0 5px;font-size:1.15rem}
+}
+@media(min-width:901px) and (max-height:800px){
+  #home .hero-weekly{width:100%}
+  #home .hero-weekly-card.feature-meal:not([hidden]){display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);align-items:stretch}
+  #home .hero-weekly-card .weekly-lifestyle-photo{align-self:center}
+  #home .hero-weekly-card .feature-meal-copy{grid-template-columns:minmax(0,1fr);grid-template-rows:auto repeat(3,auto);gap:5px;padding:9px;align-content:center}
+  #home .hero-weekly-card .feature-meal-copy strong{grid-column:1;grid-row:auto;font-size:1.05rem;margin-bottom:1px}
+  #home .hero-weekly-card .feature-meal-copy .weekly-meal-row{grid-column:1;gap:4px;font-size:.78rem;line-height:1.25}
+  #home .hero-weekly-card .weekly-meal-slot{min-width:25px;font-size:.72em;padding:2px 3px}
+  #home .hero-weekly-card .weekly-meal-name{font-size:inherit;line-height:inherit}
+  #home .hero-weekly-card .weekly-lifestyle-photo .weekly-lifestyle-label{font-size:.72rem}
+  #home .home-weekly-tile .home-weekly-thumb{max-height:clamp(64px,calc(100dvh - 516px),102px)!important;object-fit:cover}
+  #home .home-weekly-tile .home-weekly-thumb img{object-fit:cover}
+  #home .helper-launcher.robot-beside-title img{width:clamp(96px,calc(25dvh - 35px),140px)}
+  #home .home-consult-search .design-search-form{min-height:53px}
+}
+@media(max-width:900px){
+  #home.hero-editorial .hero-copy{grid-row:1;min-height:0;padding:14px;gap:7px}
+  #home .home-weekly-strip{grid-row:2;padding:9px 10px 11px}
+  #home .hero-weekly-art{grid-row:3;padding:12px}
+  #home .home-weekly-strip-title{margin-bottom:5px}
+  #home .hero-robot-slot{max-width:130px}
+}
+
+.new-year-promo-sale{display:inline-block;font-size:.75em;font-weight:900;letter-spacing:.09em;color:#ffe080;border:1px solid #ffe080;border-radius:5px;padding:3px 6px;line-height:1.2}
+@media(max-width:760px){.new-year-promo-sale{font-size:.72em;padding:2px 4px;letter-spacing:0}}
+@media(max-width:360px){.new-year-promo-sale{font-size:.65em;padding:2px 3px}}
+
+@media(min-width:901px) and (max-height:670px){
+  #home .hero-weekly{width:min(100%,clamp(410px,calc(200dvh - 740px),600px))}
+  #home .hero-weekly-card.feature-meal:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #home .hero-weekly-art{padding:7px 12px}
+  #home .hero-weekly-kicker{display:none}
+  #home .hero-weekly h2{margin-bottom:4px}
+  #home.hero-editorial .hero-copy{padding:12px 20px;gap:6px}
+  #home .home-weekly-strip{padding-block:6px 8px}
+  #home .home-weekly-strip-title{margin-bottom:4px}
+}
